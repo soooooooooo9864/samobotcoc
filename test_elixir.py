@@ -20,7 +20,7 @@ while True:
     # y1:y2 (hauteur), x1:x2 (largeur)
     # elixir_val = get_ressource_img(115, 160, 1200, 1530)
 
-    roi = frame[110:165, 1150:1530] 
+    roi = frame[430:490, 550:950] 
     hsv = cv2.cvtColor(roi, cv2.COLOR_RGB2HSV)
     
     # 2. FILTRE BLANC : On garde ton réglage qui marche bien (lumineux)

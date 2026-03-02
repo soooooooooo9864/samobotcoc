@@ -27,6 +27,8 @@ gold, elixir, m_gold, m_elixir = 0, 0, 0, 0
 gold_min = 150000  # Valeur par défaut
 elixir_min = 150000 # Valeur par défaut
 webhook = None
+gold_gagner = None
+elixir_gagner = None
 
 YELLOW, PURPLE, RESET = "\033[93m", "\033[95m", "\033[0m"
 
@@ -113,6 +115,33 @@ def envoyer_discord(url, message):
     except Exception as e:
         print(f"❌ Erreur Webhook : {e}")
         menu(gold_min, elixir_min)
+        
+
+
+def get_loot_report():
+    """Lit l'or et l'elixir gagnés sur l'écran de fin de combat."""
+    screenshot = device.screencap()
+    img_np = np.frombuffer(screenshot, np.uint8)
+    frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
+
+    # Zone Or : [y1:y2, x1:x2]
+    roi_gold = frame[370:430, 550:950]
+    # Zone Elixir : [y1:y2, x1:x2]
+    roi_elixir = frame[430:490, 550:950]
+
+    def clean_ocr(roi):
+        # Prétraitement pour améliorer la lecture (Gris + Seuil)
+        gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+        _, thresh = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY_INV)
+        res = reader.readtext(thresh, allowlist='0123456789')
+        if res:
+            return "".join(filter(str.isdigit, res[0][1]))
+        return "0"
+
+    gold_gagne = clean_ocr(roi_gold)
+    elixir_gagne = clean_ocr(roi_elixir)
+
+    return gold_gagne, elixir_gagne
 
 
 
@@ -158,16 +187,45 @@ while True:
         gold_min, elixir_min = menu_config_ressources(gold_min, elixir_min)
         menu(gold_min, elixir_min)
     elif choix == "6":
-        print("🚀 Lancement du bot...")
-        demarer_recherche()
+        print("🚀 Lancement du bot (Mode Speed Farming)...")
         while True:
+            # 1. On s'assure d'être sur l'écran de recherche
+            demarer_recherche() 
+            
+            # 2. Recherche du village
             trouve, gold_attaque, elixir_attaque = recherche_village(gold_min, elixir_min)
+            
             if trouve: 
-                msg = f"J'ai choper un village {gold_attaque} 🪙 et {elixir_attaque} 🟣 !"
-                envoyer_discord(webhook, msg)
+                if webhook:
+                    envoyer_discord(webhook, f"🎯 Cible trouvée : {gold_attaque} 🪙 / {elixir_attaque} 🟣 !")
+                
+                # 3. Attaque
                 executer_attaque_strategique(device)
-                time.sleep(185)
-                human_action(800,800)
+                
+                # 4. Attente pillage
+                print("⏳ Pillage en cours... (60s)")
+                time.sleep(60)
+                
+                # 5. Capitulation
+                print("🏳️ Capitulation...")
+                human_action(113, 683) # Bouton Abandonner
+                time.sleep(1)
+                human_action(973, 585) # Bouton OK
+                
+                # --- NOUVEAU : On attend l'affichage du score ---
+                print("📊 Analyse du butin gagné...")
+                time.sleep(2) 
+                gold_gagner, elixir_gagner = get_loot_report()
+                
+                # 6. RETOUR AU VILLAGE
+                print("🏠 Retour à la base...")
+                human_action(800, 840) # Bouton Rentrer
+                
+                if webhook:
+                    envoyer_discord(webhook, f"✅ Pillage terminé :\n💰 Or : {gold_gagner} | 🟣 Elixir : {elixir_gagner}")
+                
+                # Pause pour le rechargement du village
+                time.sleep(5)
         
     elif choix == "q":
         print("Bye :)")
