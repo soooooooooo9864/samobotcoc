@@ -1,0 +1,25 @@
+# Environnement virtuel (le plus lourd, à ne jamais push)
+venv_clean/
+venv/
+env/
+
+# Dossiers de compilation PyInstaller
+build/
+dist/
+*.spec
+
+# Fichiers temporaires Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Fichiers de configuration IDE
+.vscode/
+.idea/
+
+
+*.log
+
+# Images ou icônes si tu ne veux pas les partager dans le code source
+# (Optionnel si tu veux les garder uniquement en local)
+# *.ico

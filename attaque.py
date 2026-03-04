@@ -2,84 +2,162 @@ import time
 import random
 from ppadb.client import Client as AdbClient
 
-# --- TES NOUVELLES POSITIONS (RELEVÉES) ---
-# ZONE BAS (Après scroll bas-gauche)
-BAS_B = (887, 686)
-BAS_G = (156, 107)
-BAS_D = (1587, 139)
 
-# ZONE HAUT (Après scroll haut-droite)
-HAUT_H = (712, 98)
-HAUT_G = (13, 578)
-HAUT_D = (1423, 614)
+client = AdbClient(host="127.0.0.1", port=5037)
+device = client.devices()[0] # On prend le premier appareil
+# --- CONFIGURATION DES SLOTS ---
+# Assure-toi que c'est bien la position de ton barbare
+SLOT_1 = (200, 800) 
+SLOT_2 = (300, 810)
 
-SLOT_1 = (193, 815)
 
-def human_deploy_hard(device, start, end):
-    """Appui long fixe 3.5s puis glissade lente pour vider le camp."""
-    x1, y1 = start[0] + random.randint(-30, 30), start[1] + random.randint(-30, 30)
-    x2, y2 = end[0] + random.randint(-30, 30), end[1] + random.randint(-30, 30)
+def human_action(x, y, variation=15):
+    """Clic plus humain avec zone de clic large et micro-mouvement."""
+    rand_x = x + random.randint(-variation, variation)
+    rand_y = y + random.randint(-variation, variation)
     
-    # 1. L'APPUI LONG (Indispensable pour que les troupes sortent en boucle)
-    press_time = random.randint(3200, 4200)
-    print(f"⚓ Fixe {press_time}ms en ({x1},{y1})")
-    device.shell(f"input swipe {x1} {y1} {x1} {y1} {press_time}")
+    # Simuler un appui très court (swipe sur le même point) 
+    # au lieu d'un 'input tap' sec.
+    duration = random.randint(80, 150)
+    device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {duration}')
     
-    # 2. LA GLISSADE (Tracé de la ligne)
-    move_time = random.randint(2500, 4000)
-    print(f"➡️ Glisse vers ({x2},{y2})")
-    device.shell(f"input swipe {x1} {y1} {x2} {y2} {move_time}")
-    time.sleep(random.uniform(0.4, 0.8))
+    # Pause après action très variable
+    time.sleep(random.uniform(0.6, 1.5))
 
-def scroll_vers(device, cible="bas_gauche"):
-    """Scroll diagonal pour atteindre les coins de la map."""
-    # Coordonnées de balayage randomisées
-    x_mid, y_mid = random.randint(700, 900), random.randint(400, 500)
+
+def human_action_attaque(x, y, variation=15):
+    """Clic plus humain avec zone de clic large et micro-mouvement."""
+    rand_x = x + random.randint(-variation, variation)
+    rand_y = y + random.randint(-variation, variation)
     
-    if cible == "bas_gauche":
-        # Pour voir le bas-gauche, on tire l'écran vers le haut-droite
-        print("📜 Scroll vers le BAS-GAUCHE...")
-        device.shell(f"input swipe {x_mid} {y_mid} {x_mid+400} {y_mid-300} {random.randint(400, 700)}")
-    else:
-        # Pour voir le haut-droite, on tire l'écran vers le bas-gauche
-        print("📜 Scroll vers le HAUT-DROITE...")
-        device.shell(f"input swipe {x_mid} {y_mid} {x_mid-400} {y_mid+300} {random.randint(400, 700)}")
-    time.sleep(1.2)
+    # Simuler un appui très court (swipe sur le même point) 
+    # au lieu d'un 'input tap' sec.
+    duration = random.randint(80, 150)
+    device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {duration}')
+    time.sleep(random.uniform(0.1, 0.2))
+    
+    
+
+def human_swipe(x1, y1, x2, y2):
+    # On ajoute de l'aléatoire aux points de départ et d'arrivée
+    v = 20
+    rx1, ry1 = x1 + random.randint(-v, v), y1 + random.randint(-v, v)
+    rx2, ry2 = x2 + random.randint(-v, v), y2 + random.randint(-v, v)
+    
+    # Durée variable pour ne pas avoir une vitesse constante
+    duration = random.randint(400, 700)
+    
+    # La commande de mouvement
+    device.shell(f'input swipe {rx1} {ry1} {rx2} {ry2} {duration}')
+    
+    # Temps de pause après le mouvement (le temps que la carte s'arrête)
+    time.sleep(random.uniform(0.5, 1.0))
+
+
+
+
+
+def human_long_press(x, y, duration_ms, variation=10):
+    """Reste appuyé avec une durée et une position légèrement aléatoires."""
+    rand_x = x + random.randint(-variation, variation)
+    rand_y = y + random.randint(-variation, variation)
+    
+    # On ajoute une variation de +/- 10% à la durée demandée
+    # Exemple : pour 5000ms, ça oscillera entre 4500ms et 5500ms
+    marge = int(duration_ms * 0.1)
+    rand_duration = duration_ms + random.randint(-marge, marge)
+    
+    print(f"⏳ Appui long : {rand_duration}ms sur ({rand_x}, {rand_y})")
+    
+    # Commande ADB
+    device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {rand_duration}')
+    
+
+
+
+
+# Bornes (X, Y)
+# Haut Droite : 1116, 30
+# Bas Droite  : 1215, 675
+
+def human_curved_swipe(x1, y1, x2, y2, duration):
+    # 1. On calcule un point milieu légèrement décalé pour casser la ligne droite
+    mid_x = (x1 + x2) // 2 + random.randint(-40, 40)
+    mid_y = (y1 + y2) // 2 + random.randint(-40, 40)
+    
+    # 2. On fait le trajet en deux étapes rapides (ou un swipe avec point de passage)
+    # Sur Android, 'input swipe' ne gère qu'une ligne droite.
+    # L'astuce pour simuler l'imperfection est de varier énormément les points de départ/arrivée
+    
+    # On ajoute du "bruit" aux coordonnées
+    ax, ay = x1 + random.randint(-15, 15), y1 + random.randint(-15, 15)
+    bx, by = x2 + random.randint(-15, 15), y2 + random.randint(-15, 15)
+    
+    print(f"↪️ Trajet courbe de ({ax},{ay}) vers ({bx},{by})")
+    device.shell(f'input swipe {ax} {ay} {bx} {by} {duration}')
+
+# 623 827sort 803 416sortjeter
 
 def executer_attaque_strategique(device):
-    # 1. DEZOOM INITIAL
-    for _ in range(2):
-        device.shell(f"input swipe 500 500 800 800 200")
-        device.shell(f"input swipe 1100 800 800 500 200")
+    print("🚀 Début de la séquence d'attaque...")
+    # human_swipe(800, 600, 800, 400)
+    # human_swipe(800, 600, 800, 400)
+    # human_swipe(800, 600, 800, 400)
+    # human_swipe(800, 600, 800, 400)
+    H_DROITE = (1116, 30)
+    B_DROITE = (1215, 675)
+    H_GAUCHE = (408, 39)
+    B_GAUCHE = (261, 640)
+    time.sleep(random.uniform(0.6, 1.5))
+    print("Prend unite")
+    human_action(300, 835)
+    time.sleep(random.uniform(0.6, 1.5))
+    # Bornes de ton côté droit
+# 1. On crée une liste avec tes 4 points (x, y)
+    # random_ajout = random.randint(1,2)                            
+    # if random_ajout == 1:
+    #     points_depart.append((1345, 329))
+    #     print("Rajout de 1 attaque pour randomizer")
+    # else:
+    #     points_depart.append((488, 692), (1075, 721))
+    #     print("Rajout de 2 attaque pour randomizer")
+
+    points_depart = [
+        (986, 739), (874, 46), (389, 313), (545, 720), (1237, 600),
+        (1391, 455), (1287, 361), (1194, 281), (1052, 185), (940, 49),
+        (641, 56), (543, 135), (432, 231), (156, 425), (311, 563),(1299 ,542)
+    ]                                                           
+
+    points_attaque = [
+        (986, 739), (874, 46), (389, 313), (545, 720), (1237, 600),
+        (1391, 455), (1287, 361), (1194, 281), (1052, 185), (940, 49),
+        (641, 56), (543, 135), (432, 231), (156, 425), (311, 563),(1299 ,542)
+    ]
+
+
     
-    # 2. SÉLECTION TROUPE
-    device.shell(f"input tap {SLOT_1[0]} {SLOT_1[1]}")
-    time.sleep(0.7)
 
-    # --- PHASE 1 : BAS-GAUCHE ---
-    scroll_vers(device, "bas_gauche")
-    # On fait un V entre Gauche-Bas et Droite-Bas
-    segments_bas = [(BAS_G, BAS_B), (BAS_D, BAS_B)]
-    random.shuffle(segments_bas)
-    for s, e in segments_bas:
-        # Sens du trait aléatoire
-        if random.choice([True, False]): human_deploy_hard(device, s, e)
-        else: human_deploy_hard(device, e, s)
 
-    # --- PHASE 2 : HAUT-DROITE ---
-    # On fait deux scrolls pour bien remonter au fond
-    scroll_vers(device, "haut_droite")
-    scroll_vers(device, "haut_droite")
     
-    segments_haut = [(HAUT_G, HAUT_H), (HAUT_D, HAUT_H)]
-    random.shuffle(segments_haut)
-    for s, e in segments_haut:
-        if random.choice([True, False]): human_deploy_hard(device, s, e)
-        else: human_deploy_hard(device, e, s)
+    
+    # 3. On exécute les clics dans le nouvel ordre
+    print("📍 Marquage des coins dans un ordre aléatoire...")
+    # t = random.randint(1,2)
+    random.shuffle(points_depart)
+    for x, y in points_depart:
+        # t = random.randint(2000, 2200) multi troupe
+        t = random.randint(500, 1200)
+        human_long_press(x, y, t)
 
-    print("✅ Attaque terminée !")
+    random.shuffle(points_attaque)
+    for a, b in points_attaque:
+        i = random.randint(500, 1200)
+        human_long_press(a, b, i)
+    
+        
+    time.sleep(random.uniform(0.5, 1.2))
 
-if __name__ == "__main__":
-    client = AdbClient(host="127.0.0.1", port=5037)
-    if client.devices():
-        executer_attaque_strategique(client.devices()[0])
+
+
+
+

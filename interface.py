@@ -1,4 +1,4 @@
-
+import time
 
 
 
@@ -17,6 +17,23 @@ def logo():
     print(r" |____/_/   \_\_|  |_|\___/ ")
     print(f"{RED}      BOT FARM CLASH OF CLANS{RESET}\n")
 
+
+
+def tuto():
+    CYAN = "\033[96m"
+    RESET = "\033[0m"
+    RED = "\033[91m"
+    print(f"{RED}A LIRE POUR QUE SA MARCHE {RESET}🎯 :\n")
+    print(f"Resolution: 1600/900\n")
+    print(f"Dezoomer un max quand vous etes dans le village besoin que au lancement du bot {RED}OBLIGATOIRE{RESET}!\n")
+    print(f"Configurer le bot: Compo, Selectionner meilleur village en choisissanr min de ressources  !\n")
+    print(f"Compo: Sort, Hero, Troupes  !\n")
+    print(f"Choisissez le min de ressources pour que le bot attaque le village !\n")
+    print(f"Mettez votre webhook discord pour etre notifier quand il a fini !\n")
+    print(f"Surtout mettez votre bare de troupe au plus bas dnas les paramettres {RED}OBLIGATOIRE{RESET} !\n")
+    time.sleep(5)
+
+
 def menu(gold_min, elixir_min):
     # Couleurs pour le menu
     YELLOW = "\033[93m"
@@ -32,8 +49,9 @@ def menu(gold_min, elixir_min):
     print(f"{BOLD}2.{RESET} Montrer les ressources 👀​")
     print(f"{BOLD}3.{RESET} Rescanner les ressources 📟​")
     print(f"{BOLD}4.{RESET} Utiliser Webhook Discord 📩​")
-    print(f"{BOLD}5.{RESET} Configurer les ressources min pour l'attaque {RED}(URGENT){RESET}​")
-    print(f"{GREEN}{BOLD}6. LANCER LE BOT 🚀{RESET}")
+    print(f"{BOLD}5.{RESET} Configurer les ressources min pour l'attaque {RED}(OBLIGATOIRE){RESET}​")
+    print(f"{BOLD}6.{RESET} Configurer la compo pour l'attaque {RED}(OBLIGATOIRE){RESET}​")
+    print(f"{GREEN}{BOLD}7. LANCER LE BOT 🚀{RESET}")
     print(f"{RED}7. q to exit{RESET} 💨​")
     print(f"{YELLOW}--------------------------------------{RESET}")
 
