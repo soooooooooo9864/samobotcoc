@@ -103,43 +103,54 @@ def get_ressource_img(y1, y2, x1, x2, debug_name="IA"):
     return 0
 
 
-def compo():
-    compo, max_compo, troupes = "1", 240, "barbare"
+def compo(slot, max_camp, troupe, hero, sort, cree_compo):
+    if cree_compo:
+        print("🛰️ Ouverture du menu d'attaque...")
+        human_action(150, 830)
 
-
-    print("🛰️ Ouverture du menu d'attaque...")
-    human_action(150, 830)
-
-    print("🔍 Clic sur 'Trouver une partie'...")
-    human_action(350, 660)
-    print("🔵​ Suprrime la compo")
-    human_action(1546.1, 210, variation=3)
-    human_action(975, 585, variation=5)
-    print("🔥​ Crée la compo voulu")
-    human_action(1095, 300, variation=5)
-    if compo == "1":
-        if troupes == "barbare":
+        print("🔍 Clic sur 'Trouver une partie'...")
+        human_action(350, 660)
+        print("🔵​ Suprrime la compo")
+        human_action(1546.1, 210, variation=3)
+        human_action(1017, 641, variation=5)
+        human_action(1095, 300, variation=5)
+        if troupe == 1:
                 human_long_press(115, 600, 6000)
-                human_action(1546, 81, variation=5)
-                human_action(1546, 81, variation=5)
-        elif troupes == "edrag":
+                
+        elif troupe == 2:
                 human_long_press(1100, 617.7, 2000)
-                human_action(1546, 81, variation=5)
-                human_action(1546, 81, variation=5)
-        elif troupes == "valkyrie":
-            human_swipe(1042, 699, 110, 699)
-            human_long_press(663, 797.7, 3000)
-            human_action(1546, 81, variation=5)
-            human_action(1546, 81, variation=5)
+        elif troupe == 3:
+            print("Pas encore dispo")
+        elif troupe == 4:
+                human_swipe(1042, 699, 110, 699)
+                human_long_press(663, 797.7, 3000)
+        elif troupe == 5:
+            print("Pas encore dispo")
+        elif troupe == 6:
+            print("Pas encore dispo")
+        elif troupe == 7:
+            print("Pas encore dispo")
 
-def demarer_recherche():
-    print("🛰️ Ouverture du menu d'attaque...")
-    human_action(150, 830)
+        if sort:
+            human_action(1224, 433, variation=3)
+            human_action(1035, 640, variation=5)
+            human_action(1144, 527, variation=5)
+            human_long_press(131, 620, 2000)
 
-    print("🔍 Clic sur 'Trouver une partie'...")
-    human_action(350, 660)
+        human_action(1546, 81, variation=5)
+
+def demarer_recherche(cree_compo):
+    if cree_compo:
+        human_action(1420, 806)
+        cree_compo = False
+    else:
+        print("🛰️ Ouverture du menu d'attaque...")
+        human_action(150, 830)
     
-    human_action(1420, 806)
+        print("🔍 Clic sur 'Trouver une partie'...")
+        human_action(350, 660)
+        human_action(1420, 806)
+    
     
     
 

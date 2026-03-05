@@ -5,28 +5,46 @@ import time
 import random
 import easyocr
 import requests
-from recherche import recherche_village, demarer_recherche
-from interface import menu, logo, menu_change_ressources, menu_config_ressources, tuto
-from attaque import executer_attaque_strategique
 import logging
 import warnings
 import os
 import subprocess
 
-warnings.filterwarnings("ignore", category=UserWarning)
-warnings.filterwarnings("ignore", category=UserWarning)
-logging.getLogger('easyocr').setLevel(logging.ERROR)
+# --- INITIALISATION ADB AVANT LES IMPORTS LOCAUX ---
+def init_adb():
+    # On définit le chemin complet vers l'exécutable ADB de BlueStacks
+    # Note le "r" avant les guillemets pour gérer les anti-slashs (\)
+    adb_path = r"C:\Program Files\BlueStacks_nxt\HD-adb.exe"
+    
+    try:
+        # On lance directement le serveur avec le chemin complet
+        print("⏳ Démarrage du serveur ADB BlueStacks...")
+        subprocess.run([adb_path, "start-server"], check=True, stdout=subprocess.DEVNULL)
+        
+        # Connexion au client
+        client = AdbClient(host="127.0.0.1", port=5037)
+        devices = client.devices()
+        
+        if len(devices) == 0:
+            print("❌ Aucun émulateur détecté. Allume ton émulateur BlueStacks !")
+            exit()
+            
+        return devices[0]
+        
+    except FileNotFoundError:
+        print(f"❌ Erreur : Impossible de trouver HD-adb.exe à l'endroit : {adb_path}")
+        exit()
+    except Exception as e:
+        print(f"❌ Erreur ADB : {e}")
+        exit()
 
-# --- CONFIGURATION ---
+device = init_adb()
+print(f"✅ Connecté à : {device.serial}")
 
-reader = easyocr.Reader(['en'], gpu=False)
-
-
-
-
-client = AdbClient(host="127.0.0.1", port=5037)
-device = client.devices()[0] # On prend le premier appareil
-
+# --- MAINTENANT ON IMPORTE LE RESTE ---
+from recherche import recherche_village, demarer_recherche, compo
+from interface import menu, logo, menu_change_ressources, menu_config_ressources, tuto, menu_compo
+from attaque import executer_attaque_strategique
 current_frame = None
 gold, elixir, m_gold, m_elixir = 0, 0, 0, 0
 gold_min = 500000  # Valeur par défaut
@@ -35,6 +53,7 @@ webhook = None
 gold_gagner = None
 elixir_gagner = None
 fini = False
+reader = easyocr.Reader(['en'], gpu=False)
 
 YELLOW, PURPLE, RESET, RED = "\033[93m", "\033[95m", "\033[0m", "\033[91m"
 
@@ -82,7 +101,7 @@ def get_all_ressources():
     time.sleep(random.uniform(0.3, 0.5))
     g_val = get_ressource_img(36, 68, 1220, 1520)
     time.sleep(random.uniform(0.3, 0.5))
-    e_val = get_ressource_img(110, 160, 1220, 1520)
+    e_val = get_ressource_img(114, 146, 1220, 1520)
     
     # Lecture des MAX
     human_action(1400, 135) # Info Elixir
@@ -96,11 +115,6 @@ def get_all_ressources():
     
     device.shell('input tap 500 500') # Fermer le menu
     time.sleep(random.uniform(0.3, 0.8))
-
-    # Lecture des ACTUELLES
-    current_frame = None
-    g_val = get_ressource_img(36, 68, 1220, 1520)
-    e_val = get_ressource_img(115, 155, 1220, 1520)
     
     # Correction si lecture > max
     if int(g_val) > int(max_g) and len(g_val) > len(max_g): g_val = g_val[1:]
@@ -267,6 +281,7 @@ while True:
         print(f"\n{YELLOW}Or 🪙   : {gold} / {m_gold}{RESET}")
         print(f"{PURPLE}Elixir 🟣 : {elixir} / {m_elixir}{RESET}\n")
         menu(gold_min, elixir_min)
+
     elif choix == "3":
         print("🚨 Rescan en cours...\n")
         gold, elixir, m_gold, m_elixir = get_all_ressources()
@@ -298,13 +313,15 @@ while True:
         menu(gold_min, elixir_min)
 
 
-    # elif choix == "6":
-
-
+    elif choix == "6":
+        slot, max_camp, troupe, hero, sort, cree_compo = menu_compo()
+        menu(gold_min, elixir_min)
+        
     elif choix == "7":
         erreurs_ocr = 0
         print("🚀 Lancement du bot...")
-        demarer_recherche() 
+        compo(slot, max_camp, troupe, hero, sort, cree_compo)
+        demarer_recherche(cree_compo) 
         while True:
             trouve, gold_attaque, elixir_attaque = recherche_village(gold_min, elixir_min)
 
@@ -372,6 +389,7 @@ while True:
                 print(f"Gold: {gold} Elixir: {elixir}")
 
                 if gold >= m_gold and elixir >= m_elixir:
+                    # if gold > or elixir
                     msg_fin = f"@everyone 🎉 RÉSERVES PLEINES ! Or: {gold}/{m_gold} | Elixir: {elixir}/{m_elixir}"
                     fini = True
                     if webhook:

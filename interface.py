@@ -43,17 +43,84 @@ def menu(gold_min, elixir_min):
     BOLD = "\033[1m"
 
     print(f"{YELLOW}--------------------------------------{RESET}")
-    print(f"{YELLOW}Min Gold 🪙 : {gold_min} | Min Elixir 🟣 : {elixir_min}{RESET}")
-    print(f"\n{BOLD}{YELLOW}--- ⚙️  MENU SAMOFARMBOT ---{RESET}")
-    print(f"{BOLD}1.{RESET} Changer une ressource ⚙️​")
-    print(f"{BOLD}2.{RESET} Montrer les ressources 👀​")
-    print(f"{BOLD}3.{RESET} Rescanner les ressources 📟​")
-    print(f"{BOLD}4.{RESET} Utiliser Webhook Discord 📩​")
-    print(f"{BOLD}5.{RESET} Configurer les ressources min pour l'attaque {RED}(OBLIGATOIRE){RESET}​")
-    print(f"{BOLD}6.{RESET} Configurer la compo pour l'attaque {RED}(OBLIGATOIRE){RESET}​")
-    print(f"{GREEN}{BOLD}7. LANCER LE BOT 🚀{RESET}")
-    print(f"{RED}7. q to exit{RESET} 💨​")
+    print(f"{YELLOW}Min Gold 🪙 : {gold_min} | Min Elixir 🟣 : {elixir_min}{RESET}\n")
+    print(f"\n{BOLD}{YELLOW}--- ⚙️  MENU SAMOFARMBOT ---{RESET}\n")
+    print(f"{BOLD}1.{RESET} Changer une ressource ⚙️\n​")
+    print(f"{BOLD}2.{RESET} Montrer les ressources 👀\n​")
+    print(f"{BOLD}3.{RESET} Rescanner les ressources 📟\n​")
+    print(f"{BOLD}4.{RESET} Utiliser Webhook Discord 📩\n​")
+    print(f"{BOLD}5.{RESET} Configurer les ressources min pour l'attaque {RED}(OBLIGATOIRE){RESET}\n​")
+    print(f"{BOLD}6.{RESET} Configurer la compo pour l'attaque {RED}(OBLIGATOIRE){RESET}\n​")
+    print(f"{GREEN}{BOLD}7. LANCER LE BOT 🚀{RESET}\n")
+    print(f"{RED}7. q to exit{RESET} 💨\n​")
     print(f"{YELLOW}--------------------------------------{RESET}")
+
+
+def menu_compo():
+    
+    # On initialise avec des valeurs par défaut cohérentes
+    slot, max_camp, troupe, hero, sort, cree_compo = 1, 200, 1, 0, False, True
+    
+    while True:
+        YELLOW, GREEN, RED, RESET = "\033[93m", "\033[92m", "\033[91m", "\033[0m"
+        
+        print(f"\n{YELLOW}--- 💀 Compo 💀 ---{RESET}")
+        print(f"1. Slot de troupes : {slot}")
+        print(f"2. Capacité max des camps : {max_camp}")
+        print(f"3. Type de troupe : {troupe}")
+        print(f"4. Nombre de Héros : {hero}")
+        print(f"5. Sort de foudre : {'OUI' if sort else 'NON'}")
+        print(f"{RED}q. Valider et quitter{RESET} 💨")
+        
+        choix = input("\nChoisissez une option : ")
+
+        if choix == "1":
+            try:
+                s = int(input("Mettez le nombre de slot (1 ou 2) : "))
+                if s in [1, 2]:
+                    slot = s
+                    print(f"✅ OK : {slot} slot(s)")
+                else:
+                    print(f"{RED}Erreur : 1 ou 2 uniquement.{RESET}")
+            except ValueError: print(f"{RED}Entre un chiffre !{RESET}")
+
+        elif choix == "2":
+            try:
+                max_camp = int(input("Capacité max de vos camps : "))
+                print("✅ OK gros")
+            except ValueError: print(f"{RED}Entre un chiffre !{RESET}")
+
+        elif choix == "3":
+            print("1:Barbare | 2:Edrag | 3:Barbare+Archer | 4:Valkyrie | 5:Gobelin | 6:SuperGob | 7:Dragon")
+            try:
+                t = int(input("Choix (1-7) : "))
+                if 1 <= t <= 7:
+                    if t == 3:
+                        slot = 2
+                    troupe = t
+                    print(f"✅ Troupe {troupe} mise à jour")
+                else: print(f"{RED}Entre 1 et 7.{RESET}")
+            except ValueError: print(f"{RED}Entre un chiffre !{RESET}")
+
+        elif choix == "4":
+            try:
+                h = int(input("Nombre de héros (0-4) : "))
+                hero = h
+                print(f"✅ {hero} héros enregistrés")
+            except ValueError: print(f"{RED}Entre un chiffre !{RESET}")
+
+        elif choix == "5":
+            rep = input("Utiliser les sorts de foudre ? (oui/non) : ").lower()
+            sort = True if rep == "oui" else False
+            print(f"✅ Sorts : {'Activés' if sort else 'Désactivés'}")
+
+        elif choix == "q":
+            # C'est ICI qu'on renvoie les 5 valeurs
+            return slot, max_camp, troupe, hero, sort, cree_compo
+            break
+    
+
+
 
 
 def menu_change_ressources(gold, elixir, m_gold, m_elixir):
@@ -104,10 +171,12 @@ def menu_config_ressources(gold_min, elixir_min):
         if choix == "1":
             gold_min = int(input("Entrer la nouvelle valeur Min Or : "))
             print(f"✅ Or minimum mis à jour à {gold_min}")
+            time.sleep(1)
             
         elif choix == "2":
             elixir_min = int(input("Entrer la nouvelle valeur Min Elixir : "))
             print(f"✅ Elixir minimum mis à jour à {elixir_min}")
+            time.sleep(1)
             
         elif choix == "q":
             # TRÈS IMPORTANT : On renvoie les nouvelles valeurs au main
