@@ -103,7 +103,7 @@ def get_ressource_img(y1, y2, x1, x2, debug_name="IA"):
     return 0
 
 
-def compo(slot, max_camp, troupe, hero, sort, cree_compo):
+def compo(slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin):
     if cree_compo:
         print("🛰️ Ouverture du menu d'attaque...")
         human_action(150, 830)
@@ -130,20 +130,21 @@ def compo(slot, max_camp, troupe, hero, sort, cree_compo):
             print("Pas encore dispo")
         elif troupe == 7:
             print("Pas encore dispo")
+        human_action(1546, 81, variation=5)
+        time.sleep(random.uniform(0.2, 0.5)) 
 
         if sort:
             human_action(1224, 433, variation=3)
             human_action(1035, 640, variation=5)
             human_action(1144, 527, variation=5)
             human_long_press(131, 620, 2000)
+            human_action(1546, 81, variation=5)
+        human_action(1548, 78, variation=5)
 
-        human_action(1546, 81, variation=5)
+        
 
-def demarer_recherche(cree_compo):
-    if cree_compo:
-        human_action(1420, 806)
-        cree_compo = False
-    else:
+def demarer_recherche():
+        
         print("🛰️ Ouverture du menu d'attaque...")
         human_action(150, 830)
     
@@ -157,7 +158,7 @@ def demarer_recherche(cree_compo):
 def recherche_village(gold_min, elixir_min):
     global current_frame
     print("☁️ Attente des nuages...")
-    time.sleep(random.uniform(2.6, 3.5))  
+    time.sleep(random.uniform(3, 3.5))  
 
     print("\n🔴 Analyse du village...")
     current_frame = None 
@@ -190,4 +191,5 @@ def recherche_village(gold_min, elixir_min):
         time.sleep(random.uniform(0.3, 1.5))
         human_action(1417, 638, variation=20)
         return False, gold, elixir
+
 

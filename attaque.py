@@ -2,162 +2,204 @@ import time
 import random
 from ppadb.client import Client as AdbClient
 
-
 client = AdbClient(host="127.0.0.1", port=5037)
-device = client.devices()[0] # On prend le premier appareil
-# --- CONFIGURATION DES SLOTS ---
-# Assure-toi que c'est bien la position de ton barbare
-SLOT_1 = (200, 800) 
-SLOT_2 = (300, 810)
+device = client.devices()[0]
 
-
+# --- FONCTIONS DE BASE ---
 def human_action(x, y, variation=15):
-    """Clic plus humain avec zone de clic large et micro-mouvement."""
     rand_x = x + random.randint(-variation, variation)
     rand_y = y + random.randint(-variation, variation)
-    
-    # Simuler un appui très court (swipe sur le même point) 
-    # au lieu d'un 'input tap' sec.
     duration = random.randint(80, 150)
     device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {duration}')
-    
-    # Pause après action très variable
     time.sleep(random.uniform(0.6, 1.5))
 
-
-def human_action_attaque(x, y, variation=15):
-    """Clic plus humain avec zone de clic large et micro-mouvement."""
+def human_action_fast(x, y, variation=15):
     rand_x = x + random.randint(-variation, variation)
     rand_y = y + random.randint(-variation, variation)
-    
-    # Simuler un appui très court (swipe sur le même point) 
-    # au lieu d'un 'input tap' sec.
     duration = random.randint(80, 150)
     device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {duration}')
-    time.sleep(random.uniform(0.1, 0.2))
-    
-    
-
-def human_swipe(x1, y1, x2, y2):
-    # On ajoute de l'aléatoire aux points de départ et d'arrivée
-    v = 20
-    rx1, ry1 = x1 + random.randint(-v, v), y1 + random.randint(-v, v)
-    rx2, ry2 = x2 + random.randint(-v, v), y2 + random.randint(-v, v)
-    
-    # Durée variable pour ne pas avoir une vitesse constante
-    duration = random.randint(400, 700)
-    
-    # La commande de mouvement
-    device.shell(f'input swipe {rx1} {ry1} {rx2} {ry2} {duration}')
-    
-    # Temps de pause après le mouvement (le temps que la carte s'arrête)
-    time.sleep(random.uniform(0.5, 1.0))
-
-
-
-
+    time.sleep(random.uniform(0.1, 0.3))
 
 def human_long_press(x, y, duration_ms, variation=10):
-    """Reste appuyé avec une durée et une position légèrement aléatoires."""
     rand_x = x + random.randint(-variation, variation)
     rand_y = y + random.randint(-variation, variation)
-    
-    # On ajoute une variation de +/- 10% à la durée demandée
-    # Exemple : pour 5000ms, ça oscillera entre 4500ms et 5500ms
     marge = int(duration_ms * 0.1)
     rand_duration = duration_ms + random.randint(-marge, marge)
-    
-    print(f"⏳ Appui long : {rand_duration}ms sur ({rand_x}, {rand_y})")
-    
-    # Commande ADB
     device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {rand_duration}')
+    time.sleep(random.uniform(0.2, 0.5))
+
+import time
+import random
+
+# --- FONCTION HERO_DEPLOY (Syntaxe respectée) ---
+def hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero_count):
+    if hero_count >= 1:
+        if random.randint(1, 2) == 1:
+            human_action(*h1, variation=5)
+        human_action(*h1_2, variation=3)
+        for i in range(3)
+        human_action_fast(r, w, variation=3)
+        if hero_count >= 2:
+            if random.randint(1, 2) == 1:
+                human_action(*h2, variation=5)
+            human_action(*h2_2, variation=3)
+            human_action_fast(r, w, variation=3)
+            if hero_count >= 3:
+                if random.randint(1, 2) == 1:
+                    human_action(*h3, variation=5)
+                human_action(*h3_2, variation=3)
+                human_action_fast(r, w, variation=3)
+                if hero_count >= 4:
+                    if random.randint(1, 2) == 1:
+                        human_action(*h4, variation=5)
+                    human_action(*h4_2, variation=3)
+                    human_action_fast(r, w, variation=3)
+
+def executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, engin):
+    # Tes coordonnées de base
+    S = [(310, 826), (400, 831), (467, 823), (574, 826), (685, 826), (879, 820)]
+    S2 = [(340, 826), (420, 831), (485, 823), (595, 826), (700, 826), (890, 820)]
     
+    # --- LOGIQUE DE DÉCALAGE DYNAMIQUE ---
+    # L'engin est toujours après le nombre de types de troupes (slot)
+    idx_engin = slot 
+    engin_slot = S[idx_engin]
+    engin_slot2 = S2[idx_engin]
 
-
-
-
-# Bornes (X, Y)
-# Haut Droite : 1116, 30
-# Bas Droite  : 1215, 675
-
-def human_curved_swipe(x1, y1, x2, y2, duration):
-    # 1. On calcule un point milieu légèrement décalé pour casser la ligne droite
-    mid_x = (x1 + x2) // 2 + random.randint(-40, 40)
-    mid_y = (y1 + y2) // 2 + random.randint(-40, 40)
+    # Le décalage : si engin est False, on gagne une place vers la gauche pour les héros/sorts
+    engin_offset = 1 if engin else 0
     
-    # 2. On fait le trajet en deux étapes rapides (ou un swipe avec point de passage)
-    # Sur Android, 'input swipe' ne gère qu'une ligne droite.
-    # L'astuce pour simuler l'imperfection est de varier énormément les points de départ/arrivée
+    # Position du premier héros
+    idx_start_hero = slot + engin_offset
     
-    # On ajoute du "bruit" aux coordonnées
-    ax, ay = x1 + random.randint(-15, 15), y1 + random.randint(-15, 15)
-    bx, by = x2 + random.randint(-15, 15), y2 + random.randint(-15, 15)
+    # Position du sort (toujours après les troupes + engin + héros)
+    idx_sort = slot + engin_offset + hero
+    last_slot_num = S[idx_sort]
+    last_slot_num2 = S2[idx_sort]
+
+    print(f"🚀 Attaque lancée : Engin={engin}, Héros={hero}, Sort au slot {idx_sort}")
+
+    # --- INITIALISATION DES COORDONNÉES HÉROS ---
+    h1=h1_2=h2=h2_2=h3=h3_2=h4=h4_2 = (0,0)
+    if hero >= 1:
+        h1, h1_2 = S[idx_start_hero], S2[idx_start_hero]
+    if hero >= 2:
+        h2, h2_2 = S[idx_start_hero + 1], S2[idx_start_hero + 1]
+    if hero >= 3:
+        h3, h3_2 = S[idx_start_hero + 2], S2[idx_start_hero + 2]
+    if hero >= 4:
+        h4, h4_2 = S[idx_start_hero + 3], S2[idx_start_hero + 3]
+
+    # --- PRÉPARATION DES POINTS ---
+    points_depart1 = [(986, 739), (1287, 361), (156, 425), (641, 56), (1086, 739), (382, 634), (475, 706)]
+    points_attaque1 = [(543, 135), (545, 720), (311, 563), (1299, 542), (1080, 736), (385, 636), (478, 700), (641, 56)]
     
-    print(f"↪️ Trajet courbe de ({ax},{ay}) vers ({bx},{by})")
-    device.shell(f'input swipe {ax} {ay} {bx} {by} {duration}')
-
-# 623 827sort 803 416sortjeter
-
-def executer_attaque_strategique(device):
-    print("🚀 Début de la séquence d'attaque...")
-    # human_swipe(800, 600, 800, 400)
-    # human_swipe(800, 600, 800, 400)
-    # human_swipe(800, 600, 800, 400)
-    # human_swipe(800, 600, 800, 400)
-    H_DROITE = (1116, 30)
-    B_DROITE = (1215, 675)
-    H_GAUCHE = (408, 39)
-    B_GAUCHE = (261, 640)
-    time.sleep(random.uniform(0.6, 1.5))
-    print("Prend unite")
-    human_action(300, 835)
-    time.sleep(random.uniform(0.6, 1.5))
-    # Bornes de ton côté droit
-# 1. On crée une liste avec tes 4 points (x, y)
-    # random_ajout = random.randint(1,2)                            
-    # if random_ajout == 1:
-    #     points_depart.append((1345, 329))
-    #     print("Rajout de 1 attaque pour randomizer")
-    # else:
-    #     points_depart.append((488, 692), (1075, 721))
-    #     print("Rajout de 2 attaque pour randomizer")
-
-    points_depart = [
-        (986, 739), (874, 46), (389, 313), (545, 720), (1237, 600),
-        (1391, 455), (1287, 361), (1194, 281), (1052, 185), (940, 49),
-        (641, 56), (543, 135), (432, 231), (156, 425), (311, 563),(1299 ,542)
-    ]                                                           
-
-    points_attaque = [
-        (986, 739), (874, 46), (389, 313), (545, 720), (1237, 600),
-        (1391, 455), (1287, 361), (1194, 281), (1052, 185), (940, 49),
-        (641, 56), (543, 135), (432, 231), (156, 425), (311, 563),(1299 ,542)
-    ]
-
-
+    random.shuffle(points_depart1)
+    random.shuffle(points_attaque1)
     
+    r, w = random.choice(points_attaque1)
+    random_hero_deploy = random.randint(1, 2)
+    use_hero = True
+    event = False
+
+    # --- SÉQUENCE DE SORT ---
+    if sort:
+        time.sleep(random.uniform(1, 1.5))
+        if random.randint(1, 2) == 1:
+            human_action(*last_slot_num, variation=5)
+        human_action(*last_slot_num2, variation=5)
+        time.sleep(random.uniform(0.3, 1))
+        for i in range(max_sort):
+            human_action_fast(786, 386, variation=200)
+
+    # --- BLOC TROUPE 1 ---
+    if troupe == 1:
+        if use_hero and random_hero_deploy == 1:
+            hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero)
+            use_hero = False
+        if engin:
+            if random.randint(1, 2) == 1:
+                human_action(*engin_slot, variation=5)
+            human_action(*engin_slot2, variation=5)
+            human_action_fast(r, w, variation=3)
+        if random.randint(1, 3) == 1:
+            human_action(*S[0])
+        human_action(*S2[0])
+        if slot == 1:
+            for x, y in points_depart1: human_long_press(x, y, random.randint(3000, 4500))
+            for a, b in points_attaque1: human_long_press(a, b, random.randint(3000, 4000))
+        else:
+            event = True
+            for x, y in points_depart1: human_long_press(x, y, random.randint(50, 100))
+            for a, b in points_attaque1: human_long_press(a, b, random.randint(50, 100))
 
 
-    
-    
-    # 3. On exécute les clics dans le nouvel ordre
-    print("📍 Marquage des coins dans un ordre aléatoire...")
-    # t = random.randint(1,2)
-    random.shuffle(points_depart)
-    for x, y in points_depart:
-        # t = random.randint(2000, 2200) multi troupe
-        t = random.randint(500, 1200)
-        human_long_press(x, y, t)
+    # --- BLOC TROUPE 2 ---
+    if troupe == 2:
+        if use_hero and random_hero_deploy == 1:
+            hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero)
+            use_hero = False
+        if engin:
+            if random.randint(1, 2) == 1:
+                human_action(*engin_slot, variation=5)
+            human_action(*engin_slot2, variation=5)
+            human_action_fast(r, w, variation=3)
+        if random.randint(1, 2) == 1:
+            human_action(*S[0])
+        human_action(*S2[0])
+        if slot == 1:
+            for x, y in points_depart1: human_long_press(x, y, random.randint(50, 100))
+            for a, b in points_attaque1: human_long_press(a, b, random.randint(50, 100))
+        else:
+            event = True
+            for x, y in points_depart1: human_long_press(x, y, random.randint(50, 100))
+            for a, b in points_attaque1: human_long_press(a, b, random.randint(50, 100))
 
-    random.shuffle(points_attaque)
-    for a, b in points_attaque:
-        i = random.randint(500, 1200)
-        human_long_press(a, b, i)
-    
-        
-    time.sleep(random.uniform(0.5, 1.2))
+
+    # --- BLOC TROUPE 4 ---
+    if troupe == 4:
+        if use_hero and random_hero_deploy == 1:
+            hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero)
+            use_hero = False
+        if engin:
+            if random.randint(1, 2) == 1:
+                human_action(*engin_slot, variation=5)
+            human_action(*engin_slot2, variation=5)
+            human_action_fast(r, w, variation=3)
+        if random.randint(1, 2) == 1:
+            human_action(*S[0])
+        human_action(*S2[0])
+        if slot == 1:
+            for x, y in points_depart1: human_long_press(x, y, random.randint(1500, 3500))
+            for a, b in points_attaque1: human_long_press(a, b, random.randint(1500, 3500))
+        else:
+            event = True
+            for x, y in points_depart1: human_long_press(x, y, random.randint(50, 100))
+            for a, b in points_attaque1: human_long_press(a, b, random.randint(50, 100))
+
+    # --- BLOC SLOT 2 (Unité 2) ---
+    if slot == 2:
+        if use_hero and random_hero_deploy == 2:
+            hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero)
+            use_hero = False
+        if random.randint(1, 2) == 1:
+            human_action(*S[1])
+        human_action(*S2[1])
+        if event:
+            print("Event de troupe detecter")
+            if troupe == 1:
+                
+                for x, y in points_depart1: human_long_press(x, y, random.randint(3200, 4000))
+                for a, b in points_attaque1: human_long_press(a, b, random.randint(3200, 4000))
+            elif troupe == 2:
+                for x, y in points_depart1: human_long_press(x, y, random.randint(50, 100))
+                for a, b in points_attaque1: human_long_press(a, b, random.randint(50, 100))
+
+            elif troupe == 4 :
+                for x, y in points_depart1: human_long_press(x, y, random.randint(1500, 3500))
+                for a, b in points_attaque1: human_long_press(a, b, random.randint(1500, 3500))
 
 
-
-
-
+        else:
+            for x, y in points_depart1: human_long_press(x, y, random.randint(2500, 3500))
+            for a, b in points_attaque1: human_long_press(a, b, random.randint(1500, 2500))

@@ -20,10 +20,17 @@ def logo():
 
 
 def tuto():
-    CYAN = "\033[96m"
-    RESET = "\033[0m"
+    YELLOW = "\033[93m"
+    GREEN = "\033[92m"
     RED = "\033[91m"
-    print(f"{RED}A LIRE POUR QUE SA MARCHE {RESET}🎯 :\n")
+    RESET = "\033[0m"
+    BOLD = "\033[1m"
+    BLUE = "\033[94m"
+    MAGENTA = "\033[95m"
+    CYAN = "\033[96m"
+    WHITE = "\033[97m"
+    ORANGE = "\033[33m"
+    print(f"{ORANGE}A LIRE POUR QUE SA MARCHE {RESET}🎯 :\n")
     print(f"Resolution: 1600/900\n")
     print(f"Dezoomer un max quand vous etes dans le village besoin que au lancement du bot {RED}OBLIGATOIRE{RESET}!\n")
     print(f"Configurer le bot: Compo, Selectionner meilleur village en choisissanr min de ressources  !\n")
@@ -41,6 +48,11 @@ def menu(gold_min, elixir_min):
     RED = "\033[91m"
     RESET = "\033[0m"
     BOLD = "\033[1m"
+    BLUE = "\033[94m"
+    MAGENTA = "\033[95m"
+    CYAN = "\033[96m"
+    WHITE = "\033[97m"
+    ORANGE = "\033[33m"
 
     print(f"{YELLOW}--------------------------------------{RESET}")
     print(f"{YELLOW}Min Gold 🪙 : {gold_min} | Min Elixir 🟣 : {elixir_min}{RESET}\n")
@@ -49,7 +61,7 @@ def menu(gold_min, elixir_min):
     print(f"{BOLD}2.{RESET} Montrer les ressources 👀\n​")
     print(f"{BOLD}3.{RESET} Rescanner les ressources 📟\n​")
     print(f"{BOLD}4.{RESET} Utiliser Webhook Discord 📩\n​")
-    print(f"{BOLD}5.{RESET} Configurer les ressources min pour l'attaque {RED}(OBLIGATOIRE){RESET}\n​")
+    print(f"{BOLD}5.{RESET} Configurer les ressources min pour l'attaque {MAGENTA}(RECOMANDER){RESET}\n​")
     print(f"{BOLD}6.{RESET} Configurer la compo pour l'attaque {RED}(OBLIGATOIRE){RESET}\n​")
     print(f"{GREEN}{BOLD}7. LANCER LE BOT 🚀{RESET}\n")
     print(f"{RED}7. q to exit{RESET} 💨\n​")
@@ -59,7 +71,7 @@ def menu(gold_min, elixir_min):
 def menu_compo():
     
     # On initialise avec des valeurs par défaut cohérentes
-    slot, max_camp, troupe, hero, sort, cree_compo = 1, 200, 1, 0, False, True
+    slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin = 1, 200, 1, 0, False, True, 0, False
     
     while True:
         YELLOW, GREEN, RED, RESET = "\033[93m", "\033[92m", "\033[91m", "\033[0m"
@@ -69,7 +81,8 @@ def menu_compo():
         print(f"2. Capacité max des camps : {max_camp}")
         print(f"3. Type de troupe : {troupe}")
         print(f"4. Nombre de Héros : {hero}")
-        print(f"5. Sort de foudre : {'OUI' if sort else 'NON'}")
+        print(f"5. Sort de foudre : {'oui' if sort else 'non'}")
+        print(f"6. Engin de siege: {'oui' if engin else 'non'}")
         print(f"{RED}q. Valider et quitter{RESET} 💨")
         
         choix = input("\nChoisissez une option : ")
@@ -91,7 +104,7 @@ def menu_compo():
             except ValueError: print(f"{RED}Entre un chiffre !{RESET}")
 
         elif choix == "3":
-            print("1:Barbare | 2:Edrag | 3:Barbare+Archer | 4:Valkyrie | 5:Gobelin | 6:SuperGob | 7:Dragon")
+            print(f"1:{YELLOW}Barbare{RESET} |2:{YELLOW}Edrag{RESET} | 3:Barbare+Archer | 4:{YELLOW}Valkyrie{RESET} | 5:Gobelin | 6:SuperGob | 7:Dragon")
             try:
                 t = int(input("Choix (1-7) : "))
                 if 1 <= t <= 7:
@@ -110,13 +123,28 @@ def menu_compo():
             except ValueError: print(f"{RED}Entre un chiffre !{RESET}")
 
         elif choix == "5":
-            rep = input("Utiliser les sorts de foudre ? (oui/non) : ").lower()
-            sort = True if rep == "oui" else False
+            rep = input("Utiliser les sorts de foudre ? (o/n) : ").lower()
+            sort = True 
+            if rep == "o":
+                max_sort = int(input("Nombre de sort de foudre : "))
+                print(f"✅ {max_sort} Sorts")
+            else:
+                sort = False
             print(f"✅ Sorts : {'Activés' if sort else 'Désactivés'}")
+
+
+        elif choix == "6":
+            rep = input("Utiliser un engin de siege ? (o/n) : ").lower()
+             
+            if rep == "o":
+                engin = True
+            else:
+                engin = False
+            print(f"✅ Engin : {'Activés' if sort else 'Désactivés'}")
 
         elif choix == "q":
             # C'est ICI qu'on renvoie les 5 valeurs
-            return slot, max_camp, troupe, hero, sort, cree_compo
+            return slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin
             break
     
 
