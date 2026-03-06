@@ -28,101 +28,74 @@ def human_long_press(x, y, duration_ms, variation=10):
     device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {rand_duration}')
     time.sleep(random.uniform(0.2, 0.5))
 
-import time
-import random
-
-# --- FONCTION HERO_DEPLOY (Syntaxe respectée) ---
+# --- FONCTION HERO_DEPLOY ---
 def hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero_count):
     if hero_count >= 1:
-        if random.randint(1, 2) == 1:
-            human_action(*h1, variation=5)
+        if random.randint(1, 2) == 1: human_action(*h1, variation=5)
         human_action(*h1_2, variation=3)
         human_action_fast(r, w, variation=3)
         if hero_count >= 2:
-            if random.randint(1, 2) == 1:
-                human_action(*h2, variation=5)
+            if random.randint(1, 2) == 1: human_action(*h2, variation=5)
             human_action(*h2_2, variation=3)
             human_action_fast(r, w, variation=3)
             if hero_count >= 3:
-                if random.randint(1, 2) == 1:
-                    human_action(*h3, variation=5)
+                if random.randint(1, 2) == 1: human_action(*h3, variation=5)
                 human_action(*h3_2, variation=3)
                 human_action_fast(r, w, variation=3)
                 if hero_count >= 4:
-                    if random.randint(1, 2) == 1:
-                        human_action(*h4, variation=5)
+                    if random.randint(1, 2) == 1: human_action(*h4, variation=5)
                     human_action(*h4_2, variation=3)
                     human_action_fast(r, w, variation=3)
 
 def executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, engin):
-    # Tes coordonnées de base
-    S = [(310, 826), (400, 831), (467, 823), (574, 826), (685, 826), (879, 820)]
-    S2 = [(340, 826), (420, 831), (485, 823), (595, 826), (700, 826), (890, 820)]
+    S = [(290, 826), (400, 831), (467, 823), (574, 826), (655, 826), (809, 820), (900, 820)]
+    S2 = [(320, 826), (420, 831), (485, 823), (595, 826), (680, 826), (810, 820), (920, 824)]
     
-    # --- LOGIQUE DE DÉCALAGE DYNAMIQUE ---
-    # L'engin est toujours après le nombre de types de troupes (slot)
+    def safe_S(index):
+        idx = min(max(0, index), len(S) - 1)
+        return S[idx], S2[idx]
+
+    # Calcul des positions
     idx_engin = slot 
-    engin_slot = S[idx_engin]
-    engin_slot2 = S2[idx_engin]
-
-    # Le décalage : si engin est False, on gagne une place vers la gauche pour les héros/sorts
+    engin_slot, engin_slot2 = safe_S(idx_engin)
     engin_offset = 1 if engin else 0
-    
-    # Position du premier héros
     idx_start_hero = slot + engin_offset
-    
-    # Position du sort (toujours après les troupes + engin + héros)
     idx_sort = slot + engin_offset + hero
-    last_slot_num = S[idx_sort]
-    last_slot_num2 = S2[idx_sort]
+    last_slot_num, last_slot_num2 = safe_S(idx_sort)
 
-    print(f"🚀 Attaque lancée : Engin={engin}, Héros={hero}, Sort au slot {idx_sort}")
+    # Coordonnées Héros
+    h_coords = [safe_S(idx_start_hero + i) for i in range(4)]
+    h1, h1_2 = h_coords[0]
+    h2, h2_2 = h_coords[1]
+    h3, h3_2 = h_coords[2]
+    h4, h4_2 = h_coords[3]
 
-    # --- INITIALISATION DES COORDONNÉES HÉROS ---
-    h1=h1_2=h2=h2_2=h3=h3_2=h4=h4_2 = (0,0)
-    if hero >= 1:
-        h1, h1_2 = S[idx_start_hero], S2[idx_start_hero]
-    if hero >= 2:
-        h2, h2_2 = S[idx_start_hero + 1], S2[idx_start_hero + 1]
-    if hero >= 3:
-        h3, h3_2 = S[idx_start_hero + 2], S2[idx_start_hero + 2]
-    if hero >= 4:
-        h4, h4_2 = S[idx_start_hero + 3], S2[idx_start_hero + 3]
-
-    # --- PRÉPARATION DES POINTS ---
-    points_depart1 = [(986, 739), (1287, 361), (156, 425), (641, 56), (1086, 739), (382, 634), (475, 706)]
     points_attaque1 = [(543, 135), (545, 720), (311, 563), (1299, 542), (1080, 736), (385, 636), (478, 700), (641, 56)]
-    
-    random.shuffle(points_depart1)
+    points_depart1 = [(986, 739), (1287, 361), (156, 425), (641, 56), (1086, 739), (382, 634), (475, 706), (545, 720), (543, 135), (1289, 542),]
     random.shuffle(points_attaque1)
-    
+    random.shuffle(points_depart1)
     r, w = random.choice(points_attaque1)
-    random_hero_deploy = random.randint(1, 2)
-    use_hero = True
+    
     event = False
 
-    # --- SÉQUENCE DE SORT ---
+    # --- 1. SÉQUENCE SORTS ---
     if sort:
-        time.sleep(random.uniform(1, 1.5))
-        if random.randint(1, 2) == 1:
-            human_action(*last_slot_num, variation=5)
+        time.sleep(random.uniform(0.5, 1.0))
         human_action(*last_slot_num2, variation=5)
-        time.sleep(random.uniform(0.3, 1))
-        for i in range(max_sort):
+        for _ in range(max_sort):
             human_action_fast(786, 386, variation=200)
 
-    # --- BLOC TROUPE 1 ---
+    # --- 2. SÉQUENCE ENGIN ---
+    if engin:
+        human_action(*engin_slot2, variation=5)
+        human_action_fast(r, w, variation=3)
+
+    # --- 3. SÉQUENCE HÉROS (Sortis des boucles pour être posés à 100%) ---
+    if hero > 0:
+        hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero)
+
+    # --- 4. SÉQUENCE TROUPES ---
     if troupe == 1:
-        if use_hero and random_hero_deploy == 1:
-            hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero)
-            use_hero = False
-        if engin:
-            if random.randint(1, 2) == 1:
-                human_action(*engin_slot, variation=5)
-            human_action(*engin_slot2, variation=5)
-            human_action_fast(r, w, variation=3)
-        if random.randint(1, 3) == 1:
-            human_action(*S[0])
         human_action(*S2[0])
         if slot == 1:
             for x, y in points_depart1: human_long_press(x, y, random.randint(3000, 4500))
@@ -132,19 +105,7 @@ def executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, eng
             for x, y in points_depart1: human_long_press(x, y, random.randint(50, 100))
             for a, b in points_attaque1: human_long_press(a, b, random.randint(50, 100))
 
-
-    # --- BLOC TROUPE 2 ---
     if troupe == 2:
-        if use_hero and random_hero_deploy == 1:
-            hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero)
-            use_hero = False
-        if engin:
-            if random.randint(1, 2) == 1:
-                human_action(*engin_slot, variation=5)
-            human_action(*engin_slot2, variation=5)
-            human_action_fast(r, w, variation=3)
-        if random.randint(1, 2) == 1:
-            human_action(*S[0])
         human_action(*S2[0])
         if slot == 1:
             for x, y in points_depart1: human_long_press(x, y, random.randint(50, 100))
@@ -154,19 +115,7 @@ def executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, eng
             for x, y in points_depart1: human_long_press(x, y, random.randint(50, 100))
             for a, b in points_attaque1: human_long_press(a, b, random.randint(50, 100))
 
-
-    # --- BLOC TROUPE 4 ---
     if troupe == 4:
-        if use_hero and random_hero_deploy == 1:
-            hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero)
-            use_hero = False
-        if engin:
-            if random.randint(1, 2) == 1:
-                human_action(*engin_slot, variation=5)
-            human_action(*engin_slot2, variation=5)
-            human_action_fast(r, w, variation=3)
-        if random.randint(1, 2) == 1:
-            human_action(*S[0])
         human_action(*S2[0])
         if slot == 1:
             for x, y in points_depart1: human_long_press(x, y, random.randint(1500, 3500))
@@ -176,29 +125,24 @@ def executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, eng
             for x, y in points_depart1: human_long_press(x, y, random.randint(50, 100))
             for a, b in points_attaque1: human_long_press(a, b, random.randint(50, 100))
 
-    # --- BLOC SLOT 2 (Unité 2) ---
     if slot == 2:
-        if use_hero and random_hero_deploy == 2:
-            hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero)
-            use_hero = False
-        if random.randint(1, 2) == 1:
-            human_action(*S[1])
         human_action(*S2[1])
         if event:
-            print("Event de troupe detecter")
             if troupe == 1:
-                
                 for x, y in points_depart1: human_long_press(x, y, random.randint(3200, 4000))
                 for a, b in points_attaque1: human_long_press(a, b, random.randint(3200, 4000))
             elif troupe == 2:
                 for x, y in points_depart1: human_long_press(x, y, random.randint(50, 100))
                 for a, b in points_attaque1: human_long_press(a, b, random.randint(50, 100))
-
-            elif troupe == 4 :
+            elif troupe == 4:
                 for x, y in points_depart1: human_long_press(x, y, random.randint(1500, 3500))
                 for a, b in points_attaque1: human_long_press(a, b, random.randint(1500, 3500))
-
-
         else:
             for x, y in points_depart1: human_long_press(x, y, random.randint(2500, 3500))
             for a, b in points_attaque1: human_long_press(a, b, random.randint(1500, 2500))
+
+
+# def test():
+#     human_action(900, 820)
+
+# executer_attaque_strategique(device, 1, 2, 4, True, 11, True)

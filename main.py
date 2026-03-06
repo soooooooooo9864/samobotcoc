@@ -396,7 +396,7 @@ while True:
                     
                     # 4. Attente pillage (on attend que les troupes fassent le travail)
                     print("⏳ Pillage en cours... (30s)")
-                    time.sleep(random.uniform(28, 30))
+                    time.sleep(random.uniform(38, 40))
                     
                     # 5. Fin de combat volontaire
                     print("🏳️ Capitulation...")
