@@ -30,6 +30,7 @@ def tuto():
     CYAN = "\033[96m"
     WHITE = "\033[97m"
     ORANGE = "\033[33m"
+    PURPLE = "\033[95m"
     print(f"{ORANGE}A LIRE POUR QUE SA MARCHE {RESET}🎯 :\n")
     print(f"Resolution: 1600/900\n")
     print(f"Dezoomer un max quand vous etes dans le village besoin que au lancement du bot {RED}OBLIGATOIRE{RESET}!\n")
@@ -41,7 +42,7 @@ def tuto():
     time.sleep(5)
 
 
-def menu(gold_min, elixir_min):
+def menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir):
     # Couleurs pour le menu
     YELLOW = "\033[93m"
     GREEN = "\033[92m"
@@ -53,6 +54,11 @@ def menu(gold_min, elixir_min):
     CYAN = "\033[96m"
     WHITE = "\033[97m"
     ORANGE = "\033[33m"
+    PURPLE = "\033[95m"
+    print(f"{YELLOW}--------------------------------------{RESET}")
+    print(f"{YELLOW}Or 🪙   : {gold_str} / {maxgold_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if gold >= (m_gold*0.98) else ""))
+    print(f"{PURPLE}Elixir 🟣 : {elixir_str} / {maxelixir_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if elixir >= (m_elixir*0.98) else ""))
+    print(f"{YELLOW}--------------------------------------{RESET}\n")
 
     print(f"{YELLOW}--------------------------------------{RESET}")
     print(f"{YELLOW}Min Gold 🪙 : {gold_min} | Min Elixir 🟣 : {elixir_min}{RESET}\n")
@@ -69,7 +75,7 @@ def menu(gold_min, elixir_min):
 
 
 def menu_compo():
-    
+    quitter = False
     # On initialise avec des valeurs par défaut cohérentes
     slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin = 1, 200, 1, 0, False, True, 0, False
     
@@ -83,7 +89,8 @@ def menu_compo():
         print(f"4. Nombre de Héros : {hero}")
         print(f"5. Sort de foudre : {'oui' if sort else 'non'}")
         print(f"6. Engin de siege: {'oui' if engin else 'non'}")
-        print(f"{RED}q. Valider et quitter{RESET} 💨")
+        print(f"{GREEN}k. Valider et Former la compo{RESET} 💨")
+        print(f"{RED}q.Quitter sans former{RESET} 💨")
         
         choix = input("\nChoisissez une option : ")
 
@@ -143,9 +150,16 @@ def menu_compo():
             print(f"✅ Engin : {'Activés' if sort else 'Désactivés'}")
 
         elif choix == "q":
-            # C'est ICI qu'on renvoie les 5 valeurs
+            print("Je forme pas")
+            cree_compo = False
+            # On utilise return au lieu de break pour envoyer les données direct
             return slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin
-            break
+
+        elif choix == "k":
+            print("Validation de la compo...")
+            cree_compo = True
+            return slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin
+
     
 
 

@@ -103,43 +103,42 @@ def get_ressource_img(y1, y2, x1, x2, debug_name="IA"):
     return 0
 
 
-def compo(slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin):
-    if cree_compo:
-        print("🛰️ Ouverture du menu d'attaque...")
-        human_action(150, 830)
+def compo(slot, max_camp, troupe, hero, sort,max_sort, engin):
+    print("🛰️ Ouverture du menu d'attaque...")
+    human_action(150, 830)
 
-        print("🔍 Clic sur 'Trouver une partie'...")
-        human_action(350, 660)
-        print("🔵​ Suprrime la compo")
-        human_action(1546.1, 210, variation=3)
-        human_action(1017, 641, variation=5)
-        human_action(1095, 300, variation=5)
-        if troupe == 1:
-                human_long_press(115, 600, 6000)
+    print("🔍 Clic sur 'Trouver une partie'...")
+    human_action(350, 660)
+    print("🔵​ Suprrime la compo")
+    human_action(1546.1, 210, variation=3)
+    human_action(1017, 641, variation=5)
+    human_action(1095, 300, variation=5)
+    if troupe == 1:
+        human_long_press(115, 600, 6000)
                 
-        elif troupe == 2:
-                human_long_press(1100, 617.7, 2000)
-        elif troupe == 3:
-            print("Pas encore dispo")
-        elif troupe == 4:
-                human_swipe(1042, 699, 110, 699)
-                human_long_press(663, 797.7, 3000)
-        elif troupe == 5:
-            print("Pas encore dispo")
-        elif troupe == 6:
-            print("Pas encore dispo")
-        elif troupe == 7:
-            print("Pas encore dispo")
-        human_action(1546, 81, variation=5)
-        time.sleep(random.uniform(0.2, 0.5)) 
+    elif troupe == 2:
+        human_long_press(1100, 617.7, 2000)
+    elif troupe == 3:
+        print("Pas encore dispo")
+    elif troupe == 4:
+        human_swipe(1042, 699, 110, 699)
+        human_long_press(663, 797.7, 3000)
+    elif troupe == 5:
+        print("Pas encore dispo")
+    elif troupe == 6:
+        print("Pas encore dispo")
+    elif troupe == 7:
+        print("Pas encore dispo")
+    human_action(1546, 81, variation=5)
+    time.sleep(random.uniform(0.2, 0.5)) 
 
-        if sort:
-            human_action(1224, 433, variation=3)
-            human_action(1035, 640, variation=5)
-            human_action(1144, 527, variation=5)
-            human_long_press(131, 620, 2000)
-            human_action(1546, 81, variation=5)
-        human_action(1548, 78, variation=5)
+    if sort:
+        human_action(1224, 433, variation=3)
+        human_action(1035, 640, variation=5)
+        human_action(1144, 527, variation=5)
+        human_long_press(131, 620, 2000)
+        human_action(1546, 81, variation=5)
+    human_action(1548, 78, variation=5)
 
         
 
@@ -171,10 +170,8 @@ def recherche_village(gold_min, elixir_min):
     print(f"💰 Or: {gold} | 🟣 Elixir: {elixir}")
 
 
-    # Sécurité Anti-Hallucination
-    
-    if gold and elixir
-    if gold > 2000000: 
+ 
+    if gold > 3000000: 
         print("⚠️ Chiffre suspect, on ignore.")
         gold = 0
 
@@ -188,6 +185,9 @@ def recherche_village(gold_min, elixir_min):
     if gold >= gold_min or elixir >= elixir_min:
         print("✅ VILLAGE RENTABLE !")
         return True, gold, elixir
+    elif gold == 0 and elixir == 0:
+        print("🔍 Rien détecté (0/0), on considère que c'est un échec de lecture.")
+        return False, 0, 0  # <--- Remplace 'continue' par ça
     else:
         print("❌ Pas assez riche... Suivant !")
         # Bouton "Suivant" (En bas à droite)

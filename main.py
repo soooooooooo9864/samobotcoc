@@ -34,7 +34,7 @@ from attaque import executer_attaque_strategique
 
 current_frame = None
 gold, elixir, m_gold, m_elixir = 0, 0, 0, 0
-gold_min, elixir_min = 500000, 500000
+gold_min, elixir_min = 850000, 850000
 webhook = None
 erreur_scan = 0
 reader = easyocr.Reader(['en'], gpu=False)
@@ -89,12 +89,12 @@ def get_all_ressources():
     
     human_action(1400, 135) # Info Elixir
     current_frame = None
-    time.sleep(random.uniform(0.8, 1.2))
+    time.sleep(random.uniform(0.8, 1))
     max_e_raw = get_ressource_img(180, 220, 1390, 1600)
     
     human_action(1400, 55)  # Info Or
     current_frame = None
-    time.sleep(random.uniform(0.8, 1.2))
+    time.sleep(random.uniform(0.8, 1))
     max_g_raw = get_ressource_img(95, 135, 1390, 1600)
 
     human_action(800, 800)
@@ -106,7 +106,7 @@ def get_all_ressources():
 
 def get_ressources():
     global current_frame, m_gold, m_elixir
-    time.sleep(random.uniform(4, 6)) # Attente retour base
+    time.sleep(random.uniform(2.7, 3.5))
     current_frame = None
     g_raw = get_ressource_img(36, 68, 1220, 1520)
     e_raw = get_ressource_img(115, 155, 1220, 1500)
@@ -115,7 +115,7 @@ def get_ressources():
 def get_loot_report():
     """Double scan pour éviter le bug du 'Butin : 0' pendant l'animation."""
     for _ in range(2):
-        time.sleep(random.uniform(1, 1.5))
+        time.sleep(random.uniform(0.5, 1))
         try:
             screenshot = device.screencap()
             img_np = np.frombuffer(screenshot, np.uint8)
@@ -142,7 +142,7 @@ def envoyer_discord(url, message):
 # --- BOUCLE PRINCIPALE ---
 logo()
 tuto()
-print("🚨 Sync ressources...")
+print("🚨 Recup ressources...")
 gold, elixir, m_gold, m_elixir = get_all_ressources()
 
 gold_str = f"{gold:,}".replace(",", " ")
@@ -150,60 +150,80 @@ maxgold_str = f"{m_gold:,}".replace(",", " ")
 elixir_str = f"{elixir:,}".replace(",", " ")
 maxelixir_str = f"{m_elixir:,}".replace(",", " ")
 
-print(f"{YELLOW}--------------------------------------{RESET}")
-print(f"{YELLOW}Or 🪙   : {gold_str} / {maxgold_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if gold >= (m_gold*0.98) else ""))
-print(f"{PURPLE}Elixir 🟣 : {elixir_str} / {maxelixir_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if elixir >= (m_elixir*0.98) else ""))
-print(f"{YELLOW}--------------------------------------{RESET}\n")
 
-menu(gold_min, elixir_min)
+
+menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
 slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin = 2, 200, 4, 1, False, True, 11, True
 
 while True:
     choix = input("Choix :")
     if choix == "1":
         gold, elixir, m_gold, m_elixir = menu_change_ressources(gold, elixir, m_gold, m_elixir)
-        menu(gold_min, elixir_min)
+        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
     elif choix == "3":
         gold, elixir, m_gold, m_elixir = get_all_ressources()
-        menu(gold_min, elixir_min)
+        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
     elif choix == "4":
         webhook = input("Webhook URL : ")
         envoyer_discord(webhook, "🤖 Pret a faire sortir les ressources par les fenetres de l'hdv !")
-        menu(gold_min, elixir_min)
+        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
     elif choix == "5":
         gold_min, elixir_min = menu_config_ressources(gold_min, elixir_min)
-        menu(gold_min, elixir_min)
+        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
     elif choix == "6":
         slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin = menu_compo()
-        compo(slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin)
-        menu(gold_min, elixir_min)
+        if cree_compo:
+            compo(slot, max_camp, troupe, hero, sort, max_sort, engin)
+        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
     elif choix == "7":
+        erreurs_ocr = 0
         print("🚀 Lancement du bot...")
         demarer_recherche() 
         while True:
             trouve, g_atk, e_atk = recherche_village(gold_min, elixir_min)
-            if gold == 0 and elixir == 0:
-                erreur_scan += 1
+            if g_atk == 0 and e_atk == 0:
+                erreurs_ocr += 1
+                print(f"{erreurs_ocr}/3")
+                if erreurs_ocr >= 3:
+                    if webhook: envoyer_discord(webhook, "⚠️ Bloqué ou village vide ! Je m'en sort")
+                    human_action(800, 800)
+                    human_action(499, 535)
+                    time.sleep(4)
+                    demarer_recherche()
+                    erreurs_ocr = 0
+                    continue
+            else:
+                erreurs_ocr = 0
             if trouve: 
                 executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, engin)
-                time.sleep(random.uniform(38, 42))
+                if troupe == 2:
+                    time.sleep(random.uniform(40, 45))
+                elif troupe == 1:
+                    time.sleep(random.uniform(20, 25))
+                elif troupe == 4:   
+                    time.sleep(random.uniform(26, 29))
                 human_action(113, 683) # Abandon
                 time.sleep(random.uniform(0.5, 1))
                 human_action(973, 585) # OK
                 
                 res_g, res_e = get_loot_report()
-                envoyer_discord(webhook, f"✅ Pillage : 💰 {res_g:,} | 🟣 {res_e:,}".replace(",", " "))
-                
-                human_action(800, 800) # Retour base
-                gold, elixir = get_ressources()
-                
-                print(f"📊 Stock : Or {gold:,} | Elixir {elixir:,}".replace(",", " "))
+                # envoyer_discord(webhook, f"✅ Pillage : 💰 {res_g:,} | 🟣 {res_e:,}".replace(",", " "))
 
+                human_action(800, 800) # Retour base
+                gold, elixir, m_gold, m_elixir = get_all_ressources()
+                envoyer_discord(webhook, f"🏴‍☠️​ Je Pille : Or : {res_g:,} | Elixir : {res_e:,}\n".replace(",", " "))
+                envoyer_discord(webhook, f"💂‍♂️​ Et tu as actuellement : 💰  Or: {gold:,}/{m_gold:,} || 🟣  Elixir: {elixir:,}/{m_elixir:,} dans tes reserve !".replace(",", " "))
+                print(f"📊 Stock : 💰  Or: {gold:,}/{m_gold:,} || 🟣  Elixir: {elixir:,}/{m_elixir:,} dnas tes reserve !".replace(",", " "))
+                if gold >= (m_gold * 0.85) and elixir >= (m_elixir * 0.85):
+                    msg = f"🪖​ J'ai presque fini je suis a 85% : Or : {gold:,}/{m_gold:,} || Elixir : {elixir:,}/{m_elixir:,} !".replace(",", " ")
+                    print(msg)
+                    envoyer_discord(webhook, msg)
                 if gold >= (m_gold * 0.98) and elixir >= (m_elixir * 0.98):
-                    msg = f"@everyone 🎉 PLEIN ! Or: {gold}/{m_gold} | Elixir: {elixir}/{m_elixir}"
+                    msg = f"@everyone 🎉 PLEIN ! Or: {gold:,}/{m_gold:,} || Elixir: {elixir:,}/{m_elixir:,}".replace(",", " ")
                     print(msg)
                     envoyer_discord(webhook, msg)
                     break 
+
                 demarer_recherche()
     elif choix == "q":
         break
