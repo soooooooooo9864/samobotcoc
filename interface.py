@@ -42,7 +42,7 @@ def tuto():
     time.sleep(5)
 
 
-def menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir):
+def menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str):
     # Couleurs pour le menu
     YELLOW = "\033[93m"
     GREEN = "\033[92m"
@@ -58,6 +58,9 @@ def menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str,
     print(f"{YELLOW}--------------------------------------{RESET}")
     print(f"{YELLOW}Or 🪙   : {gold_str} / {maxgold_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if gold >= (m_gold*0.98) else ""))
     print(f"{PURPLE}Elixir 🟣 : {elixir_str} / {maxelixir_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if elixir >= (m_elixir*0.98) else ""))
+    print(f" {RED}❗Si sa scan mal bouger dans le village dezoomer des que le scan passe toucher plus❗{RESET}")
+    print(f"{YELLOW}--------------------------------------{RESET}\n")
+    print(f"Troupe : {troupe_str}")
     print(f"{YELLOW}--------------------------------------{RESET}\n")
 
     print(f"{YELLOW}--------------------------------------{RESET}")
@@ -72,25 +75,35 @@ def menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str,
     print(f"{GREEN}{BOLD}7. LANCER LE BOT 🚀{RESET}\n")
     print(f"{RED}8. q to exit{RESET} 💨\n​")
     print(f"{YELLOW}--------------------------------------{RESET}")
+    
 
 
 def menu_compo():
-    quitter = False
+    # Rose vif / Magenta
+    PINK = "\033[95m"
+    ROUX = "\033[38;5;130m"
+    DARK_GREEN = "\033[32m"
+    MAGENTA = "\033[95m"
+    ORANGE = "\033[33m"
+# Rose plus doux (selon les terminaux)
+    LIGHT_PINK = "\033[38;5;206m"
+    YELLOW, GREEN, RED, BLUE, RESET = "\033[93m", "\033[92m", "\033[91m", "\033[94m", "\033[0m"
     # On initialise avec des valeurs par défaut cohérentes
-    slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin = 1, 200, 1, 0, False, True, 0, False
+    slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin, super_troupe, troupe_str = 1, 200, 1, 0, False, True, 0, False, 0, f"🟡 {YELLOW}Barbare{RESET}" 
     
     while True:
-        YELLOW, GREEN, RED, RESET = "\033[93m", "\033[92m", "\033[91m", "\033[0m"
+        
         
         print(f"\n{YELLOW}--- 💀 Compo 💀 ---{RESET}")
-        print(f"1. Slot de troupes : {slot}")
-        print(f"2. Capacité max des camps : {max_camp}")
-        print(f"3. Type de troupe : {troupe}")
-        print(f"4. Nombre de Héros : {hero}")
-        print(f"5. Sort de foudre : {'oui' if sort else 'non'}")
-        print(f"6. Engin de siege: {'oui' if engin else 'non'}")
-        print(f"{GREEN}k. Valider et Former la compo{RESET} 💨")
-        print(f"{RED}q.Quitter sans former{RESET} 💨")
+        print(f"1. Slot de troupes : {slot}\n")
+        print(f"2. Capacité max des camps : {max_camp}\n")
+        print(f"3. Type de troupe : {troupe_str}\n")
+        print(f"4. Nombre de Héros : {hero}\n")
+        print(f"5. Sort de foudre : {'oui' if sort else 'non'}\n")
+        print(f"6. Engin de siege: {'oui' if engin else 'non'}\n")
+        print(f"7. Super troupe activer: {super_troupe}\n")
+        print(f"{GREEN}k. Valider et Former la compo{RESET} 💨\n")
+        print(f"{RED}q.Quitter sans former{RESET} 💨\n")
         
         choix = input("\nChoisissez une option : ")
 
@@ -106,20 +119,41 @@ def menu_compo():
 
         elif choix == "2":
             try:
-                max_camp = int(input("Capacité max de vos camps : "))
+                max_camp = int(input(f"Capacité max de vos camps {RED}Uniquement si Barbare + Archer{RESET} : "))
                 print("✅ OK gros")
             except ValueError: print(f"{RED}Entre un chiffre !{RESET}")
-
         elif choix == "3":
-            print(f"1:{YELLOW}Barbare{RESET} |2:{YELLOW}Edrag{RESET} | 3:Barbare+Archer | 4:{YELLOW}Valkyrie{RESET} | 5:Gobelin | 6:SuperGob | 7:Dragon")
+            print(f"1:🟡 {YELLOW}Barbare{RESET} |2:🔵 ​{BLUE}Edrag{RESET} | 3:🟡 {YELLOW}Barbare{RESET} + 🟣​ {LIGHT_PINK}Archer{RESET} | 4:🟠​ {ROUX}Valkyrie{RESET} | 5:🟢{GREEN} Gobelin{RESET} | {MAGENTA}6:🟣​🐲 ​Dragon{RESET} | 7:🟢{DARK_GREEN} Super Goblin{RESET}{RED} ( ⚠️  ​ACTIVER LE !!!){RESET} | 8:{ORANGE}🔴​🐉 ​Super Dragon{RESET}{RED} (⚠️​  ACTIVER LE !!!){RESET}")
             try:
-                t = int(input("Choix (1-7) : "))
-                if 1 <= t <= 7:
+                t = int(input("Choix (1-8) : "))
+                if 1 <= t <= 8:
+                    if t == 1:
+                        troupe_str = f"🟡 {YELLOW}Barbare{RESET}"
+                        slot = 1
+                    if t == 2:
+                        troupe_str = f"🔵 ​{BLUE}Edrag{RESET}"
+                        slot = 1
                     if t == 3:
+                        troupe_str = f"🟡 {YELLOW}Barbare{RESET} + 🟣​ {LIGHT_PINK}Archer{RESET}"
                         slot = 2
+                    if t == 4:
+                        troupe_str = f"🟠​ {ROUX}Valkyrie{RESET}"
+                        slot = 1 
+                    if t == 5:
+                        troupe_str = f"🟢{GREEN} Gobelin{RESET}"
+                        slot = 1   
+                    if t == 6:
+                        troupe_str = f"{MAGENTA}6:🟣​🐲 ​Dragon{RESET}"
+                        slot = 1    
+                    if t == 7:
+                        troupe_str = f"🟢{DARK_GREEN} Super Goblin{RESET}{RED} ( ⚠️  ​ACTIVER LE !!!){RESET}"
+                        slot = 1    
+                    if t == 8:
+                        troupe_str = f"{ORANGE}🔴​🐉 ​Super Dragon{RESET}{RED} (⚠️​  ACTIVER LE !!!){RESET}"
+                        slot = 1                         
                     troupe = t
-                    print(f"✅ Troupe {troupe} mise à jour")
-                else: print(f"{RED}Entre 1 et 7.{RESET}")
+                    print(f"✅ Troupe {troupe_str} mise à jour")
+                else: print(f"{RED}Entre 1 et 8.{RESET}")
             except ValueError: print(f"{RED}Entre un chiffre !{RESET}")
 
         elif choix == "4":
@@ -149,16 +183,24 @@ def menu_compo():
                 engin = False
             print(f"✅ Engin : {'Activés' if sort else 'Désactivés'}")
 
+        elif choix == "7":
+            rep = int(input("Combien de super troupe avez vous activer : ").lower())
+            if 1 <= t <= 8:
+                super_troupe = rep
+            else:
+                super_troupe = 0
+            print(f"✅ Nombre de super troupe : {super_troupe}")
+
         elif choix == "q":
             print("Je forme pas")
             cree_compo = False
             # On utilise return au lieu de break pour envoyer les données direct
-            return slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin
+            return slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin, super_troupe, troupe_str 
 
         elif choix == "k":
             print("Validation de la compo...")
             cree_compo = True
-            return slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin
+            return slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin, super_troupe, troupe_str
 
     
 

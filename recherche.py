@@ -28,6 +28,20 @@ def human_action(x, y, variation=15):
     # Pause après action très variable
     time.sleep(random.uniform(0.6, 1.5))
 
+def human_action_fast(x, y, variation=15):
+    rand_x = x + random.randint(-variation, variation)
+    rand_y = y + random.randint(-variation, variation)
+    duration = random.randint(80, 150)
+    device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {duration}')
+    time.sleep(random.uniform(0.1, 0.3))
+
+def human_action_ultrafast(x, y, variation=15):
+    rand_x = x + random.randint(-variation, variation)
+    rand_y = y + random.randint(-variation, variation)
+    duration = random.randint(80, 150)
+    device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {duration}')
+    time.sleep(random.uniform(0.0003, 0.001))
+
     
 
 def human_swipe(x1, y1, x2, y2):
@@ -103,7 +117,7 @@ def get_ressource_img(y1, y2, x1, x2, debug_name="IA"):
     return 0
 
 
-def compo(slot, max_camp, troupe, hero, sort,max_sort, engin):
+def compo(slot, max_camp, troupe, hero, sort,max_sort, engin, super_troupe):
     print("🛰️ Ouverture du menu d'attaque...")
     human_action(150, 830)
 
@@ -119,16 +133,31 @@ def compo(slot, max_camp, troupe, hero, sort,max_sort, engin):
     elif troupe == 2:
         human_long_press(1100, 617.7, 2000)
     elif troupe == 3:
-        print("Pas encore dispo")
+        moitier_camps = max_camp // 2
+        for i in range(moitier_camps):
+            human_action_ultrafast(115, 600, variation=8)
+        for i in range(moitier_camps):
+            human_action_ultrafast(120, 787, variation=8)
+
     elif troupe == 4:
         human_swipe(1042, 699, 110, 699)
         human_long_press(663, 797.7, 3000)
     elif troupe == 5:
-        print("Pas encore dispo")
+        human_long_press(115, 600, 6000)
     elif troupe == 6:
-        print("Pas encore dispo")
+        human_long_press(772, 615, 2500)
     elif troupe == 7:
-        print("Pas encore dispo")
+        human_swipe(1042, 699, 110, 699)
+        human_long_press(1323, 782, 4000)
+                
+    elif troupe == 8:
+        if super_troupe == 1:
+            human_swipe(1042, 699, 110, 699)
+            human_long_press(1323, 782, 4000)
+        else:
+            human_swipe(1042, 699, 110, 699)
+            human_long_press(1491, 615, 2500)
+        
     human_action(1546, 81, variation=5)
     time.sleep(random.uniform(0.2, 0.5)) 
 
@@ -186,7 +215,7 @@ def recherche_village(gold_min, elixir_min):
         print("✅ VILLAGE RENTABLE !")
         return True, gold, elixir
     elif gold == 0 and elixir == 0:
-        print("🔍 Rien détecté (0/0), on considère que c'est un échec de lecture.")
+        print("🔍 Rien détecté , on considère que c'est un échec de lecture.")
         return False, 0, 0  # <--- Remplace 'continue' par ça
     else:
         print("❌ Pas assez riche... Suivant !")
@@ -196,3 +225,4 @@ def recherche_village(gold_min, elixir_min):
         return False, gold, elixir
 
 
+# compo(2, 100, 7, 0, False,0, False, 2)

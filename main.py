@@ -81,26 +81,47 @@ def clean_int(val, maximum=None):
     except: return 0
 
 def get_all_ressources():
+    time.sleep(random.uniform(1, 1.2))
+
     global current_frame
-    current_frame = None
-    time.sleep(random.uniform(0.5, 0.8))
+    current_frame = None 
+    
+    # 1. Ressources actuelles (Écran principal)
     g_val_raw = get_ressource_img(35, 67, 1220, 1520)
     e_val_raw = get_ressource_img(114, 156, 1216, 1500)
     
-    human_action(1400, 135) # Info Elixir
-    current_frame = None
-    time.sleep(random.uniform(0.8, 1))
-    max_e_raw = get_ressource_img(180, 220, 1390, 1600)
-    
-    human_action(1400, 55)  # Info Or
-    current_frame = None
-    time.sleep(random.uniform(0.8, 1))
-    max_g_raw = get_ressource_img(95, 135, 1390, 1600)
+    m_g, m_e = 0, 0
+    # On tente de lire le MAX avec une vérification de cohérence
+    for tentative in range(3):
+        # Lecture Elixir Max
+        human_action(1400, 135)
+        time.sleep(1.5) # Plus de temps pour l'animation du menu
+        current_frame = None
+        max_e_raw = get_ressource_img(180, 220, 1390, 1600)
+        
+        # Lecture Or Max
+        human_action(1400, 55)
+        time.sleep(1.5)
+        current_frame = None
+        max_g_raw = get_ressource_img(95, 135, 1390, 1600)
+        
+        m_g, m_e = clean_int(max_g_raw), clean_int(max_e_raw)
+        
+        # COHÉRENCE : Un HDV digne de ce nom a plus de 1 000 000 de capacité
+        if m_g > 1000 and m_e > 1000:
+            break
+        else:
+            print(f"⚠️ Lecture incohérente ({m_g}/{m_e}), tentative {tentative+1}/3...")
+            human_action(800, 800, variation=120) # On ferme tout pour reset
+            time.sleep(1)
 
     human_action(800, 800)
-    m_g, m_e = clean_int(max_g_raw), clean_int(max_e_raw)
+    
+    # Si après 3 essais on a toujours n'importe quoi, on met une valeur de sécurité
+    if m_g < 1000000: m_g = 26000000 # Valeur par défaut pour éviter le bug PLEIN
+    if m_e < 1000000: m_e = 26000000
+    
     return clean_int(g_val_raw, m_g), clean_int(e_val_raw, m_e), m_g, m_e
-
 
 
 
@@ -113,23 +134,42 @@ def get_ressources():
     return clean_int(g_raw, m_gold), clean_int(e_raw, m_elixir)
 
 def get_loot_report():
-    """Double scan pour éviter le bug du 'Butin : 0' pendant l'animation."""
-    for _ in range(2):
-        time.sleep(random.uniform(0.5, 1))
+    """Double scan optimisé pour capturer le butin final."""
+    for i in range(2):
+        time.sleep(random.uniform(1.0, 1.5)) # Un peu plus de temps pour l'animation
         try:
             screenshot = device.screencap()
             img_np = np.frombuffer(screenshot, np.uint8)
             frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
+            
+            # Zones de butin (Or et Elixir)
             roi_g = frame[365:435, 510:970]
             roi_e = frame[425:495, 510:970]
+
             def proc(roi):
+                # 1. Passage en gris
                 gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
-                th = cv2.threshold(gray, 180, 255, cv2.THRESH_BINARY_INV)[1]
-                res = reader.readtext(th, allowlist='0123456789')
-                return clean_int(res[0][1]) if res else 0
+                # 2. Threshold pour isoler le texte blanc (Seuillage simple)
+                _, th = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY) 
+                # 3. Agrandissement (INTER_CUBIC est souvent meilleur pour l'OCR)
+                roi_big = cv2.resize(th, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+                
+                # detail=0 permet d'avoir directement le texte sans les coordonnées
+                res = reader.readtext(roi_big, allowlist='0123456789', detail=0)
+                return clean_int(res[0]) if res else 0
+
             g, e = proc(roi_g), proc(roi_e)
-            if g > 0 or e > 0: return g, e
-        except: pass
+            
+            if g >= 40000000 or e >= 40000000:
+                print(f"Impossible d'avoir Autant de ressources")
+                return 0, 0
+            
+            if g > 0 or e > 0: 
+                return g, e
+        except Exception as err:
+            print(f"DEBUG OCR Loot: {err}")
+            pass
+            
     return 0, 0
 
 def envoyer_discord(url, message):
@@ -150,31 +190,31 @@ maxgold_str = f"{m_gold:,}".replace(",", " ")
 elixir_str = f"{elixir:,}".replace(",", " ")
 maxelixir_str = f"{m_elixir:,}".replace(",", " ")
 
+slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin, super_troupe, troupe_str = 2, 200, 4, 1, False, True, 11, True, 0, f"🟡 {YELLOW}Barbare{RESET}"
 
+menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
 
-menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
-slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin = 2, 200, 4, 1, False, True, 11, True
 
 while True:
     choix = input("Choix :")
     if choix == "1":
         gold, elixir, m_gold, m_elixir = menu_change_ressources(gold, elixir, m_gold, m_elixir)
-        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
+        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
     elif choix == "3":
         gold, elixir, m_gold, m_elixir = get_all_ressources()
-        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
+        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
     elif choix == "4":
         webhook = input("Webhook URL : ")
         envoyer_discord(webhook, "🤖 Pret a faire sortir les ressources par les fenetres de l'hdv !")
-        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
+        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
     elif choix == "5":
         gold_min, elixir_min = menu_config_ressources(gold_min, elixir_min)
-        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
+        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
     elif choix == "6":
-        slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin = menu_compo()
+        slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin, super_troupe, troupe_str = menu_compo()
         if cree_compo:
-            compo(slot, max_camp, troupe, hero, sort, max_sort, engin)
-        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir)
+            compo(slot, max_camp, troupe, hero, sort, max_sort, engin, super_troupe)
+        menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
     elif choix == "7":
         erreurs_ocr = 0
         print("🚀 Lancement du bot...")
@@ -211,18 +251,19 @@ while True:
 
                 human_action(800, 800) # Retour base
                 gold, elixir, m_gold, m_elixir = get_all_ressources()
-                envoyer_discord(webhook, f"🏴‍☠️​ Je Pille : Or : {res_g:,} | Elixir : {res_e:,}\n".replace(",", " "))
+                envoyer_discord(webhook, f"🏴‍☠️​ J'ai Piller : Or : {res_g:,} | Elixir : {res_e:,}\n".replace(",", " "))
                 envoyer_discord(webhook, f"💂‍♂️​ Et tu as actuellement : 💰  Or: {gold:,}/{m_gold:,} || 🟣  Elixir: {elixir:,}/{m_elixir:,} dans tes reserve !".replace(",", " "))
                 print(f"📊 Stock : 💰  Or: {gold:,}/{m_gold:,} || 🟣  Elixir: {elixir:,}/{m_elixir:,} dnas tes reserve !".replace(",", " "))
-                if gold >= (m_gold * 0.85) and elixir >= (m_elixir * 0.85):
-                    msg = f"🪖​ J'ai presque fini je suis a 85% : Or : {gold:,}/{m_gold:,} || Elixir : {elixir:,}/{m_elixir:,} !".replace(",", " ")
-                    print(msg)
-                    envoyer_discord(webhook, msg)
-                if gold >= (m_gold * 0.98) and elixir >= (m_elixir * 0.98):
-                    msg = f"@everyone 🎉 PLEIN ! Or: {gold:,}/{m_gold:,} || Elixir: {elixir:,}/{m_elixir:,}".replace(",", " ")
-                    print(msg)
-                    envoyer_discord(webhook, msg)
-                    break 
+                if m_gold > 0 and m_elixir > 0:
+                    if gold >= (m_gold * 0.85) and elixir >= (m_elixir * 0.85):
+                        msg = f"@everyone🪖​ J'ai presque fini je suis a 85% : Or : {gold:,}/{m_gold:,} || Elixir : {elixir:,}/{m_elixir:,} !".replace(",", " ")
+                        print(msg)
+                        envoyer_discord(webhook, msg)
+                    if gold >= (m_gold * 0.98) and elixir >= (m_elixir * 0.98):
+                        msg = f"@everyone 🎉 PLEIN ! Or: {gold:,}/{m_gold:,} || Elixir: {elixir:,}/{m_elixir:,}".replace(",", " ")
+                        print(msg)
+                        envoyer_discord(webhook, msg)
+                        break 
 
                 demarer_recherche()
     elif choix == "q":
