@@ -64,7 +64,7 @@ def menu(gold_min, elixir_min):
     print(f"{BOLD}5.{RESET} Configurer les ressources min pour l'attaque {MAGENTA}(RECOMANDER){RESET}\n​")
     print(f"{BOLD}6.{RESET} Configurer la compo pour l'attaque {RED}(OBLIGATOIRE){RESET}\n​")
     print(f"{GREEN}{BOLD}7. LANCER LE BOT 🚀{RESET}\n")
-    print(f"{RED}7. q to exit{RESET} 💨\n​")
+    print(f"{RED}8. q to exit{RESET} 💨\n​")
     print(f"{YELLOW}--------------------------------------{RESET}")
 
 

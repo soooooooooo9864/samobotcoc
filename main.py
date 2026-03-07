@@ -7,6 +7,7 @@ import easyocr
 import requests
 import subprocess
 import os
+from flask import Flask, request
 
 # --- INITIALISATION ADB ---
 def init_adb():
@@ -35,6 +36,7 @@ current_frame = None
 gold, elixir, m_gold, m_elixir = 0, 0, 0, 0
 gold_min, elixir_min = 500000, 500000
 webhook = None
+erreur_scan = 0
 reader = easyocr.Reader(['en'], gpu=False)
 
 YELLOW, PURPLE, RESET, RED = "\033[93m", "\033[95m", "\033[0m", "\033[91m"
@@ -99,6 +101,9 @@ def get_all_ressources():
     m_g, m_e = clean_int(max_g_raw), clean_int(max_e_raw)
     return clean_int(g_val_raw, m_g), clean_int(e_val_raw, m_e), m_g, m_e
 
+
+
+
 def get_ressources():
     global current_frame, m_gold, m_elixir
     time.sleep(random.uniform(4, 6)) # Attente retour base
@@ -110,13 +115,13 @@ def get_ressources():
 def get_loot_report():
     """Double scan pour éviter le bug du 'Butin : 0' pendant l'animation."""
     for _ in range(2):
-        time.sleep(random.uniform(2.5, 3.5))
+        time.sleep(random.uniform(1, 1.5))
         try:
             screenshot = device.screencap()
             img_np = np.frombuffer(screenshot, np.uint8)
             frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
-            roi_g = frame[365:435, 520:970]
-            roi_e = frame[425:495, 520:970]
+            roi_g = frame[365:435, 510:970]
+            roi_e = frame[425:495, 510:970]
             def proc(roi):
                 gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
                 th = cv2.threshold(gray, 180, 255, cv2.THRESH_BINARY_INV)[1]
@@ -131,6 +136,8 @@ def envoyer_discord(url, message):
     if not url: return
     try: requests.post(url, json={"content": message})
     except: pass
+
+
 
 # --- BOUCLE PRINCIPALE ---
 logo()
@@ -161,7 +168,7 @@ while True:
         menu(gold_min, elixir_min)
     elif choix == "4":
         webhook = input("Webhook URL : ")
-        envoyer_discord(webhook, "🤖 Bot prêt !")
+        envoyer_discord(webhook, "🤖 Pret a faire sortir les ressources par les fenetres de l'hdv !")
         menu(gold_min, elixir_min)
     elif choix == "5":
         gold_min, elixir_min = menu_config_ressources(gold_min, elixir_min)
@@ -175,6 +182,8 @@ while True:
         demarer_recherche() 
         while True:
             trouve, g_atk, e_atk = recherche_village(gold_min, elixir_min)
+            if gold == 0 and elixir == 0:
+                erreur_scan += 1
             if trouve: 
                 executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, engin)
                 time.sleep(random.uniform(38, 42))

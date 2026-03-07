@@ -30,6 +30,7 @@ def human_long_press(x, y, duration_ms, variation=10):
 
 # --- FONCTION HERO_DEPLOY ---
 def hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero_count):
+    
     if hero_count >= 1:
         if random.randint(1, 2) == 1: human_action(*h1, variation=5)
         human_action(*h1_2, variation=3)

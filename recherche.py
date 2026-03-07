@@ -170,7 +170,10 @@ def recherche_village(gold_min, elixir_min):
     
     print(f"💰 Or: {gold} | 🟣 Elixir: {elixir}")
 
+
     # Sécurité Anti-Hallucination
+    
+    if gold and elixir
     if gold > 2000000: 
         print("⚠️ Chiffre suspect, on ignore.")
         gold = 0
