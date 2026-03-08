@@ -9,9 +9,21 @@ import easyocr
 # Initialisation de l'IA (On garde le même reader que dans le main)
 reader = easyocr.Reader(['en'], gpu=False)
 
+
 client = AdbClient(host="127.0.0.1", port=5037)
 device = client.devices()[0]
 current_frame = None 
+devices = client.devices()
+
+
+    
+# for i in range(devices):
+#     print(f"devices : {devices}")
+
+
+
+
+
 
 
 
@@ -192,7 +204,7 @@ def recherche_village(gold_min, elixir_min):
     current_frame = None 
     
     # Coordonnées ajustées pour les ressources en haut à gauche pendant l'attaque
-    time.sleep(random.uniform(0.2, 0.8))
+    time.sleep(random.uniform(0.2, 0.4))
     gold = get_ressource_img(125, 150, 75, 260, "Or_Village")
     elixir = get_ressource_img(175, 200, 80, 260, "Elixir_Village")
     
@@ -200,7 +212,7 @@ def recherche_village(gold_min, elixir_min):
 
 
  
-    if gold > 3000000: 
+    if gold > 2000000: 
         print("⚠️ Chiffre suspect, on ignore.")
         gold = 0
 
@@ -220,9 +232,119 @@ def recherche_village(gold_min, elixir_min):
     else:
         print("❌ Pas assez riche... Suivant !")
         # Bouton "Suivant" (En bas à droite)
-        time.sleep(random.uniform(0.3, 1.5))
+        time.sleep(random.uniform(0.3, 0.5))
         human_action(1417, 638, variation=20)
         return False, gold, elixir
 
 
 # compo(2, 100, 7, 0, False,0, False, 2)
+
+
+
+def clean_int(val, maximum=None):
+    try:
+        cleaned = ''.join(filter(str.isdigit, str(val)))
+        num = int(cleaned) if cleaned else 0
+        if maximum and num > maximum: return maximum
+        return num
+    except: return 0
+
+
+
+
+
+
+# def get_all_ressources():
+#     global current_frame
+    
+#     def get_clean_scan(y1, y2, x1, x2, win_name, attempt):
+#         raw_val = get_ressource_img(y1, y2, x1, x2)
+#         if current_frame is not None:
+#             # On récupère la zone
+#             crop = current_frame[y1:y2, x1:x2]
+#             # On agrandit l'image (x3) pour mieux voir les détails
+#             h, w = crop.shape[:2]
+#             zoom = cv2.resize(crop, (w*3, h*3), interpolation=cv2.INTER_NEAREST)
+            
+#             # Affichage de la fenêtre
+#             cv2.imshow(win_name, zoom)
+#             # On déplace la fenêtre sur l'écran pour simuler le décalage visuellement
+#             # Elle se décale de 30px vers la gauche à chaque tentative
+#             cv2.moveWindow(win_name, 500 - (attempt * 30), 200)
+#             cv2.waitKey(500) # On attend 0.5s pour que tu puisses voir l'image
+            
+#             return raw_val
+#         return raw_val
+
+#     # 1. Ressources actuelles
+#     current_frame = None 
+#     g_raw = get_ressource_img(37, 67, 1230, 1510)
+#     e_raw = get_ressource_img(114, 156, 1230, 1510)
+
+#     # 2. Max Elixir
+#     human_action_fast(1400, 135) 
+#     # time.sleep(0.4)
+#     m_e = 0
+#     x1_e, x2_e = 1390, 1600
+#     tentative = 0
+    
+#     while (m_e < 1000 or m_e >= 40000000) and tentative < 8:
+#         current_frame = None
+#         m_e_val = get_clean_scan(180, 220, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
+#         m_e = clean_int(m_e_val)
+        
+#         if m_e < 1000 or m_e >= 40000000:
+#             if tentative < 4:
+#                 x1_e += 15 # On décale le scan vers la gauche
+#                 print(f"{x1_e}")
+#                 tentative += 1
+#         else:
+#             break
+
+#     # 3. Max Or
+#     human_action_fast(1400, 55)
+#     # time.sleep(0.4)
+#     m_g = 0
+#     x1_g, x2_g = 1390, 1600
+#     tentative = 0
+
+#     while (m_g < 1000 or m_g >= 40000000) and tentative < 8:
+#         current_frame = None
+#         m_g_val = get_clean_scan(95, 135, x1_g, x2_g, "DEBUG_OR", tentative)
+#         m_g = clean_int(m_g_val)
+
+#         if m_g < 1000 or m_g >= 40000000:
+#             if tentative < 4:
+#                 x1_g += 15
+#                 print(f"{x1_g}")
+#                 tentative += 1
+#         else:
+#             break
+#     cv2.destroyWindow("DEBUG_OR")
+#     human_action_fast(800, 500,variation=100)
+
+#     return clean_int(g_raw), clean_int(e_raw), m_g, m_e
+
+    
+# YELLOW = "\033[93m"
+# GREEN = "\033[92m"
+# RED = "\033[91m"
+# RESET = "\033[0m"
+# BOLD = "\033[1m"
+# BLUE = "\033[94m"
+# MAGENTA = "\033[95m"
+# CYAN = "\033[96m"
+# WHITE = "\033[97m"
+# ORANGE = "\033[33m"
+# PURPLE = "\033[95m"
+# gold, elixir, m_gold, m_elixir = get_all_ressources()
+
+# gold_str = f"{gold:,}".replace(",", " ")
+# maxgold_str = f"{m_gold:,}".replace(",", " ")
+# elixir_str = f"{elixir:,}".replace(",", " ")
+# maxelixir_str = f"{m_elixir:,}".replace(",", " ")
+
+
+# print(f"{YELLOW}--------------------------------------{RESET}")
+# print(f"{YELLOW}Or 🪙   : {gold_str} / {maxgold_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if gold >= (m_gold*0.98) else ""))
+# print(f"{PURPLE}Elixir 🟣 : {elixir_str} / {maxelixir_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if elixir >= (m_elixir*0.98) else ""))

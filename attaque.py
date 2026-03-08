@@ -37,7 +37,6 @@ def hero_deploy_func(h1, h1_2, h2, h2_2, h3, h3_2, h4, h4_2, r, w, hero_count):
         human_action_fast(r, w, variation=3)
         print("poser")
         if hero_count >= 2:
-            if random.randint(1, 2) == 1: human_action(*h2, variation=5)
             human_action_fast(*h2_2, variation=3)
             human_action_fast(r, w, variation=3)
             if hero_count >= 3:

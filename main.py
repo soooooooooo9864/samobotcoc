@@ -28,6 +28,7 @@ def init_adb():
 
 device = init_adb()
 
+
 from recherche import recherche_village, demarer_recherche, compo
 from interface import menu, logo, menu_change_ressources, menu_config_ressources, tuto, menu_compo
 from attaque import executer_attaque_strategique
@@ -52,6 +53,13 @@ def human_action(x, y, variation=15):
     except:
         pass
     time.sleep(random.uniform(0.6, 1.2))
+
+def human_action_fast(x, y, variation=15):
+    rand_x = x + random.randint(-variation, variation)
+    rand_y = y + random.randint(-variation, variation)
+    duration = random.randint(80, 150)
+    device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {duration}')
+    time.sleep(random.uniform(0.1, 0.3))
 
 def get_ressource_img(y1, y2, x1, x2):
     global current_frame
@@ -80,95 +88,153 @@ def clean_int(val, maximum=None):
         return num
     except: return 0
 
+
+
+
 def get_all_ressources():
-    time.sleep(random.uniform(1, 1.2))
-
     global current_frame
-    current_frame = None 
     
-    # 1. Ressources actuelles (Écran principal)
-    g_val_raw = get_ressource_img(35, 67, 1220, 1520)
-    e_val_raw = get_ressource_img(114, 156, 1216, 1500)
-    
-    m_g, m_e = 0, 0
-    # On tente de lire le MAX avec une vérification de cohérence
-    for tentative in range(3):
-        # Lecture Elixir Max
-        human_action(1400, 135)
-        time.sleep(1.5) # Plus de temps pour l'animation du menu
-        current_frame = None
-        max_e_raw = get_ressource_img(180, 220, 1390, 1600)
-        
-        # Lecture Or Max
-        human_action(1400, 55)
-        time.sleep(1.5)
-        current_frame = None
-        max_g_raw = get_ressource_img(95, 135, 1390, 1600)
-        
-        m_g, m_e = clean_int(max_g_raw), clean_int(max_e_raw)
-        
-        # COHÉRENCE : Un HDV digne de ce nom a plus de 1 000 000 de capacité
-        if m_g > 1000 and m_e > 1000:
-            break
-        else:
-            print(f"⚠️ Lecture incohérente ({m_g}/{m_e}), tentative {tentative+1}/3...")
-            human_action(800, 800, variation=120) # On ferme tout pour reset
-            time.sleep(1)
+    def get_clean_scan(y1, y2, x1, x2, win_name, attempt):
+        raw_val = get_ressource_img(y1, y2, x1, x2)
+        if current_frame is not None:
+            # On récupère la zone
+            crop = current_frame[y1:y2, x1:x2]
+            # On agrandit l'image (x3) pour mieux voir les détails
+            h, w = crop.shape[:2]
+            zoom = cv2.resize(crop, (w*3, h*3), interpolation=cv2.INTER_NEAREST)
+            
+            # Affichage de la fenêtre
+            # cv2.imshow(win_name, zoom)
+            # # On déplace la fenêtre sur l'écran pour simuler le décalage visuellement
+            # # Elle se décale de 30px vers la gauche à chaque tentative
+            # cv2.moveWindow(win_name, 500 - (attempt * 30), 200)
+            # cv2.waitKey(500) # On attend 0.5s pour que tu puisses voir l'image
+            
+            return raw_val
+        return raw_val
 
-    human_action(800, 800)
+    # 1. Ressources actuelles
+    current_frame = None 
+    g_raw = get_ressource_img(37, 67, 1230, 1510)
+    e_raw = get_ressource_img(114, 156, 1230, 1510)
+
+    # 2. Max Elixir
+    human_action_fast(1400, 135) 
+    # time.sleep(0.4)
+    m_e = 0
+    x1_e, x2_e = 1390, 1600
+    tentative = 0
     
-    # Si après 3 essais on a toujours n'importe quoi, on met une valeur de sécurité
-    if m_g < 1000000: m_g = 26000000 # Valeur par défaut pour éviter le bug PLEIN
-    if m_e < 1000000: m_e = 26000000
-    
-    return clean_int(g_val_raw, m_g), clean_int(e_val_raw, m_e), m_g, m_e
+    while (m_e < 1000 or m_e >= 40000000) and tentative < 8:
+        current_frame = None
+        m_e_val = get_clean_scan(180, 220, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
+        m_e = clean_int(m_e_val)
+        
+        if m_e < 1000 or m_e >= 40000000:
+            if tentative < 4:
+                x1_e += 15 # On décale le scan vers la gauche
+                # print(f"{x1_e}")
+                tentative += 1
+        else:
+            break
+
+    # 3. Max Or
+    human_action_fast(1400, 55)
+    # time.sleep(0.4)
+    m_g = 0
+    x1_g, x2_g = 1390, 1600
+    tentative = 0
+
+    while (m_g < 1000 or m_g >= 40000000) and tentative < 8:
+        current_frame = None
+        m_g_val = get_clean_scan(95, 135, x1_g, x2_g, "DEBUG_OR", tentative)
+        m_g = clean_int(m_g_val)
+
+        if m_g < 1000 or m_g >= 40000000:
+            if tentative < 4:
+                x1_g += 15
+                print(f"{x1_g}")
+                tentative += 1
+        else:
+            break
+    # cv2.destroyWindow("DEBUG_OR")
+    human_action_fast(800, 800, variation=100)
+
+    return clean_int(g_raw), clean_int(e_raw), m_g, m_e
+
+
+
+# def get_ressources():
+#     global current_frame, m_gold, m_elixir
+#     time.sleep(random.uniform(1, 2))
+#     current_frame = None
+#     g_val_raw = get_ressource_img(35, 67, 1220, 1520)
+#     e_val_raw = get_ressource_img(114, 156, 1216, 1500)
+#     return clean_int(e_raw, m_elixir)
+
 
 
 
 def get_ressources():
-    global current_frame, m_gold, m_elixir
-    time.sleep(random.uniform(2.7, 3.5))
-    current_frame = None
-    g_raw = get_ressource_img(36, 68, 1220, 1520)
-    e_raw = get_ressource_img(115, 155, 1220, 1500)
-    return clean_int(g_raw, m_gold), clean_int(e_raw, m_elixir)
+    global current_frame
+    # On force la capture d'une nouvelle image pour être à jour
+    current_frame = None 
+    time.sleep(0.3)
+
+    # 1. Lecture de l'OR (Zone en haut à droite)
+    # y1, y2, x1, x2 (à ajuster selon ta résolution)
+    g_val_raw = get_ressource_img(35, 75, 1220, 1550)
+    
+    # 2. Lecture de l'ELIXIR (Juste en dessous de l'Or)
+    e_val_raw = get_ressource_img(115, 155, 1220, 1550)
+
+    # Nettoyage des caractères bizarres (points, virgules, lettres)
+    gold = clean_int(g_val_raw)
+    elixir = clean_int(e_val_raw)
+
+    return gold, elixir
+
+
+
+
+
+
 
 def get_loot_report():
     """Double scan optimisé pour capturer le butin final."""
-    for i in range(2):
-        time.sleep(random.uniform(1.0, 1.5)) # Un peu plus de temps pour l'animation
-        try:
-            screenshot = device.screencap()
-            img_np = np.frombuffer(screenshot, np.uint8)
-            frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
+    time.sleep(random.uniform(0.5, 0.8)) # Un peu plus de temps pour l'animation
+    try:
+        screenshot = device.screencap()
+        img_np = np.frombuffer(screenshot, np.uint8)
+        frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
             
             # Zones de butin (Or et Elixir)
-            roi_g = frame[365:435, 510:970]
-            roi_e = frame[425:495, 510:970]
+        roi_g = frame[371:422, 530:820]
+        roi_e = frame[429:480, 530:820]
 
-            def proc(roi):
+        def proc(roi):
                 # 1. Passage en gris
-                gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+            gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
                 # 2. Threshold pour isoler le texte blanc (Seuillage simple)
-                _, th = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY) 
+            _, th = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY) 
                 # 3. Agrandissement (INTER_CUBIC est souvent meilleur pour l'OCR)
-                roi_big = cv2.resize(th, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+            roi_big = cv2.resize(th, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
                 
                 # detail=0 permet d'avoir directement le texte sans les coordonnées
-                res = reader.readtext(roi_big, allowlist='0123456789', detail=0)
-                return clean_int(res[0]) if res else 0
+            res = reader.readtext(roi_big, allowlist='0123456789', detail=0)
+            return clean_int(res[0]) if res else 0
 
-            g, e = proc(roi_g), proc(roi_e)
+        g, e = proc(roi_g), proc(roi_e)
             
-            if g >= 40000000 or e >= 40000000:
-                print(f"Impossible d'avoir Autant de ressources")
-                return 0, 0
+        if g >= 40000000 or e >= 40000000:
+            print(f"Impossible d'avoir Autant de ressources")
+            return 0, 0
             
-            if g > 0 or e > 0: 
-                return g, e
-        except Exception as err:
-            print(f"DEBUG OCR Loot: {err}")
-            pass
+        if g > 0 or e > 0: 
+            return g, e
+    except Exception as err:
+        print(f"DEBUG OCR Loot: {err}")
+        pass
             
     return 0, 0
 
@@ -178,8 +244,6 @@ def envoyer_discord(url, message):
     except: pass
 
 
-
-# --- BOUCLE PRINCIPALE ---
 logo()
 tuto()
 print("🚨 Recup ressources...")
@@ -200,7 +264,13 @@ while True:
     if choix == "1":
         gold, elixir, m_gold, m_elixir = menu_change_ressources(gold, elixir, m_gold, m_elixir)
         menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
+    elif choix == "2":
+        print(f"{YELLOW}Or 🪙   : {gold_str} / {maxgold_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if gold >= (m_gold*0.98) else ""))
+        print(f"{PURPLE}Elixir 🟣 : {elixir_str} / {maxelixir_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if elixir >= (m_elixir*0.98) else ""))
+        print(f" {RED}❗Si sa scan mal bouger dans le village dezoomer des que le scan passe toucher plus, Ou relancer le Bot❗{RESET}")
+        
     elif choix == "3":
+        time.sleep(1)
         gold, elixir, m_gold, m_elixir = get_all_ressources()
         menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
     elif choix == "4":
@@ -237,20 +307,22 @@ while True:
             if trouve: 
                 executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, engin)
                 if troupe == 2:
-                    time.sleep(random.uniform(40, 45))
+                    time.sleep(random.uniform(35, 45))
                 elif troupe == 1:
                     time.sleep(random.uniform(20, 25))
                 elif troupe == 4:   
                     time.sleep(random.uniform(26, 29))
                 human_action(113, 683) # Abandon
-                time.sleep(random.uniform(0.5, 1))
                 human_action(973, 585) # OK
                 
                 res_g, res_e = get_loot_report()
                 # envoyer_discord(webhook, f"✅ Pillage : 💰 {res_g:,} | 🟣 {res_e:,}".replace(",", " "))
 
                 human_action(800, 800) # Retour base
-                gold, elixir, m_gold, m_elixir = get_all_ressources()
+                gold, elixir = get_ressources()
+                if gold > m_gold and elixir > m_elixir:
+                    time.sleep(1.2)
+                    gold, elixir = get_ressources()
                 envoyer_discord(webhook, f"🏴‍☠️​ J'ai Piller : Or : {res_g:,} | Elixir : {res_e:,}\n".replace(",", " "))
                 envoyer_discord(webhook, f"💂‍♂️​ Et tu as actuellement : 💰  Or: {gold:,}/{m_gold:,} || 🟣  Elixir: {elixir:,}/{m_elixir:,} dans tes reserve !".replace(",", " "))
                 print(f"📊 Stock : 💰  Or: {gold:,}/{m_gold:,} || 🟣  Elixir: {elixir:,}/{m_elixir:,} dnas tes reserve !".replace(",", " "))

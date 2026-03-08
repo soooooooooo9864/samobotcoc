@@ -58,7 +58,7 @@ def menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str,
     print(f"{YELLOW}--------------------------------------{RESET}")
     print(f"{YELLOW}Or 🪙   : {gold_str} / {maxgold_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if gold >= (m_gold*0.98) else ""))
     print(f"{PURPLE}Elixir 🟣 : {elixir_str} / {maxelixir_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if elixir >= (m_elixir*0.98) else ""))
-    print(f" {RED}❗Si sa scan mal bouger dans le village dezoomer des que le scan passe toucher plus❗{RESET}")
+    print(f" {RED}❗Si sa scan mal bouger dans le village dezoomer des que le scan passe toucher plus, Ou relancer le Bot❗{RESET}")
     print(f"{YELLOW}--------------------------------------{RESET}\n")
     print(f"Troupe : {troupe_str}")
     print(f"{YELLOW}--------------------------------------{RESET}\n")
@@ -129,28 +129,21 @@ def menu_compo():
                 if 1 <= t <= 8:
                     if t == 1:
                         troupe_str = f"🟡 {YELLOW}Barbare{RESET}"
-                        slot = 1
                     if t == 2:
                         troupe_str = f"🔵 ​{BLUE}Edrag{RESET}"
-                        slot = 1
                     if t == 3:
                         troupe_str = f"🟡 {YELLOW}Barbare{RESET} + 🟣​ {LIGHT_PINK}Archer{RESET}"
                         slot = 2
                     if t == 4:
                         troupe_str = f"🟠​ {ROUX}Valkyrie{RESET}"
-                        slot = 1 
                     if t == 5:
                         troupe_str = f"🟢{GREEN} Gobelin{RESET}"
-                        slot = 1   
                     if t == 6:
                         troupe_str = f"{MAGENTA}6:🟣​🐲 ​Dragon{RESET}"
-                        slot = 1    
                     if t == 7:
                         troupe_str = f"🟢{DARK_GREEN} Super Goblin{RESET}{RED} ( ⚠️  ​ACTIVER LE !!!){RESET}"
-                        slot = 1    
                     if t == 8:
-                        troupe_str = f"{ORANGE}🔴​🐉 ​Super Dragon{RESET}{RED} (⚠️​  ACTIVER LE !!!){RESET}"
-                        slot = 1                         
+                        troupe_str = f"{ORANGE}🔴​🐉 ​Super Dragon{RESET}{RED} (⚠️​  ACTIVER LE !!!){RESET}"                   
                     troupe = t
                     print(f"✅ Troupe {troupe_str} mise à jour")
                 else: print(f"{RED}Entre 1 et 8.{RESET}")
