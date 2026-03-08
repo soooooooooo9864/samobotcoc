@@ -8,7 +8,7 @@ import requests
 import subprocess
 import os
 from flask import Flask, request
-
+import math
 # --- INITIALISATION ADB ---
 def init_adb():
     adb_path = r"C:\Program Files\BlueStacks_nxt\HD-adb.exe"
@@ -31,7 +31,7 @@ device = init_adb()
 
 from recherche import recherche_village, demarer_recherche, compo
 from interface import menu, logo, menu_change_ressources, menu_config_ressources, tuto, menu_compo
-from attaque import executer_attaque_strategique
+from attaque import executer_attaque_strategique, deploy_max_camps
 
 current_frame = None
 gold, elixir, m_gold, m_elixir = 0, 0, 0, 0
@@ -44,15 +44,31 @@ YELLOW, PURPLE, RESET, RED = "\033[93m", "\033[95m", "\033[0m", "\033[91m"
 
 # --- FONCTIONS OUTILS ---
 
-def human_action(x, y, variation=15):
-    rand_x = x + random.randint(-variation, variation)
-    rand_y = y + random.randint(-variation, variation)
-    duration = random.randint(80, 150)
+def human_action(x, y, variation=5):
+    """
+    Version améliorée de ta fonction actuelle. 
+    Utilise une forme circulaire pour ne pas cliquer à côté des petits boutons.
+    """
+    # 1. On calcule un décalage circulaire (plus précis qu'un carré)
+    # On utilise la racine carrée pour que les clics soient plus denses au centre
+    angle = random.uniform(0, 2 * math.pi)
+    dist = (random.random()**0.5) * variation
+    
+    rand_x = int(x + dist * math.cos(angle))
+    rand_y = int(y + dist * math.sin(angle))
+    
+    # 2. Durée de pression variable (simule le doigt qui reste plus ou moins longtemps)
+    duration = random.randint(65, 130)
+    
     try:
+        # On utilise le swipe sur un point fixe pour simuler un appui humain
         device.shell(f'input swipe {rand_x} {rand_y} {rand_x} {rand_y} {duration}')
-    except:
-        pass
-    time.sleep(random.uniform(0.6, 1.2))
+    except Exception as e:
+        print(f"⚠️ Erreur ADB Clic : {e}")
+        
+    # 3. Temps de réaction humain (très important !)
+    # On attend un peu après chaque clic pour ne pas paraître trop rapide
+    time.sleep(random.uniform(0.3, 0.7))
 
 def human_action_fast(x, y, variation=15):
     rand_x = x + random.randint(-variation, variation)
@@ -131,10 +147,10 @@ def get_all_ressources():
         m_e = clean_int(m_e_val)
         
         if m_e < 1000 or m_e >= 40000000:
-            if tentative < 4:
+            tentative += 1
+            if tentative % 4 == 0:
                 x1_e += 15 # On décale le scan vers la gauche
-                # print(f"{x1_e}")
-                tentative += 1
+                
         else:
             break
 
@@ -151,10 +167,11 @@ def get_all_ressources():
         m_g = clean_int(m_g_val)
 
         if m_g < 1000 or m_g >= 40000000:
-            if tentative < 4:
+            tentative += 1
+            
+            if tentative % 4 == 0:
                 x1_g += 15
-                print(f"{x1_g}")
-                tentative += 1
+                # print(f"{x1_g}")
         else:
             break
     # cv2.destroyWindow("DEBUG_OR")
@@ -175,24 +192,38 @@ def get_all_ressources():
 
 
 
+
 def get_ressources():
     global current_frame
-    # On force la capture d'une nouvelle image pour être à jour
+
+    # 1. Ressources actuelles
     current_frame = None 
-    time.sleep(0.3)
+    g_raw = get_ressource_img(37, 67, 1230, 1510)
+    e_raw = get_ressource_img(114, 156, 1230, 1510)
 
-    # 1. Lecture de l'OR (Zone en haut à droite)
-    # y1, y2, x1, x2 (à ajuster selon ta résolution)
-    g_val_raw = get_ressource_img(35, 75, 1220, 1550)
+
+
+
+    return clean_int(g_raw), clean_int(e_raw)
+
+# def get_ressources():
+#     global current_frame
+#     # On force la capture d'une nouvelle image pour être à jour
+#     current_frame = None 
+#     time.sleep(0.3)
+
+#     # 1. Lecture de l'OR (Zone en haut à droite)
+#     # y1, y2, x1, x2 (à ajuster selon ta résolution)
+#     g_val_raw = get_ressource_img(35, 75, 1220, 1550)
     
-    # 2. Lecture de l'ELIXIR (Juste en dessous de l'Or)
-    e_val_raw = get_ressource_img(115, 155, 1220, 1550)
+#     # 2. Lecture de l'ELIXIR (Juste en dessous de l'Or)
+#     e_val_raw = get_ressource_img(115, 155, 1220, 1550)
 
-    # Nettoyage des caractères bizarres (points, virgules, lettres)
-    gold = clean_int(g_val_raw)
-    elixir = clean_int(e_val_raw)
+#     # Nettoyage des caractères bizarres (points, virgules, lettres)
+#     gold = clean_int(g_val_raw)
+#     elixir = clean_int(e_val_raw)
 
-    return gold, elixir
+#     return gold, elixir
 
 
 
@@ -201,47 +232,118 @@ def get_ressources():
 
 
 def get_loot_report():
-    """Double scan optimisé pour capturer le butin final."""
-    time.sleep(random.uniform(0.5, 0.8)) # Un peu plus de temps pour l'animation
-    try:
-        screenshot = device.screencap()
-        img_np = np.frombuffer(screenshot, np.uint8)
-        frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
-            
-            # Zones de butin (Or et Elixir)
-        roi_g = frame[371:422, 530:820]
-        roi_e = frame[429:480, 530:820]
+    """Double scan optimisé pour capturer le butin final.""" # Un peu plus de temps pour l'animation
 
-        def proc(roi):
-                # 1. Passage en gris
-            gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
-                # 2. Threshold pour isoler le texte blanc (Seuillage simple)
-            _, th = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY) 
-                # 3. Agrandissement (INTER_CUBIC est souvent meilleur pour l'OCR)
-            roi_big = cv2.resize(th, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
-                
-                # detail=0 permet d'avoir directement le texte sans les coordonnées
-            res = reader.readtext(roi_big, allowlist='0123456789', detail=0)
-            return clean_int(res[0]) if res else 0
+    tentative = 0
+    x1_g, x2_g = 530, 820
+    y1_g, y2_g = 371, 422
+    
+    x1_e, x2_e = 530, 820
+    y1_e, y2_e = 429, 480
+    
+    global current_frame # Pour être sûr d'accéder à la variable globale
+    
+    def get_clean_scan(y1, y2, x1, x2, win_name, attempt):
+        raw_val = get_ressource_img(y1, y2, x1, x2)
+        if current_frame is not None:
+            # On récupère la zone
+            crop = current_frame[y1:y2, x1:x2]
+            # On agrandit l'image (x3) pour mieux voir les détails
+            h, w = crop.shape[:2]
+            zoom = cv2.resize(crop, (w*3, h*3), interpolation=cv2.INTER_NEAREST)
+            
+            # Affichage de la fenêtr
+            
+            # cv2.imshow(win_name, zoom)
 
-        g, e = proc(roi_g), proc(roi_e)
+            # # On déplace la fenêtre sur l'écran pour simuler le décalage visuellement
+            # # Elle se décale de 30px vers la gauche à chaque tentative
+
+            # cv2.moveWindow(win_name, 500 - (attempt * 30), 200)
+
+            # cv2.waitKey(500)
             
-        if g >= 40000000 or e >= 40000000:
-            print(f"Impossible d'avoir Autant de ressources")
-            return 0, 0
+             # On attend 0.5s pour que tu puisses voir l'image
             
-        if g > 0 or e > 0: 
-            return g, e
-    except Exception as err:
-        print(f"DEBUG OCR Loot: {err}")
-        pass
+            return raw_val
+        return raw_val    
+
+    screenshot = device.screencap()
+    img_np = np.frombuffer(screenshot, np.uint8)
+    frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
             
-    return 0, 0
+    current_frame = None
+    scan_g = get_clean_scan(y1_g, y2_g, x1_g, x2_g, "DEBUG_OR", tentative)
+    scan_e = get_clean_scan(y1_e, y2_e, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
+
+
+
+
+
+    current_frame = None
+    # On nettoie les valeurs pour avoir des nombres (int)
+    g = clean_int(get_ressource_img(y1_g, y2_g, x1_g, x2_g))
+    e = clean_int(get_ressource_img(y1_e, y2_e, x1_e, x2_e))
+    x1_e, x2_e = 530, 820
+    tentative = 0
+            
+    while (e < 1000 or e >= 40000000) and tentative < 10:
+        current_frame = None
+        scan_e = get_clean_scan(429, 480, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
+        e = clean_int(scan_e)
+                    
+        if e < 1000 or e >= 40000000:
+            tentative += 1
+            if tentative < 10:
+                x1_e += 30 # On décale le scan vers la gauche
+                # print(f"{x1_e}")
+                if tentative % 4 == 0:
+                    x1_e, x2_e = 530, 820
+                    # print(f"{x1_e}")
+        else:
+            break
+    
+
+    time.sleep(0.4)
+    m_g = 0
+    x1_g, x2_g = 530, 820
+    tentative = 0
+    while (g < 1000 or g >= 40000000) and tentative < 10:
+        current_frame = None
+        scan_g = get_clean_scan(y1_g, y2_g, x1_g, x2_g, "DEBUG_OR", tentative)
+        g = clean_int(scan_g)
+        if g < 1000 or g >= 40000000:
+            tentative += 1
+            if tentative < 10:
+                x1_g += 30 # On décale le scan vers la gauche
+                # print(f"{x1_g}")
+                if tentative % 4 == 0:
+                    x1_g, x2_g = 530, 820
+        else:
+            break
+            
+    return g, e
 
 def envoyer_discord(url, message):
     if not url: return
     try: requests.post(url, json={"content": message})
     except: pass
+
+
+def temps_troupe(temps, max_camp):
+    ajout_temps = 0
+    if max_camp <= 50:
+        ajout_temps = 0
+    elif max_camp <= 150:
+        ajout_temps = 5 
+    elif max_camp <= 300:
+        ajout_temps = 10
+    else:
+        ajout_temps = 15
+    t = temps + ajout_temps
+    return t
+
+
 
 
 logo()
@@ -270,8 +372,11 @@ while True:
         print(f" {RED}❗Si sa scan mal bouger dans le village dezoomer des que le scan passe toucher plus, Ou relancer le Bot❗{RESET}")
         
     elif choix == "3":
-        time.sleep(1)
         gold, elixir, m_gold, m_elixir = get_all_ressources()
+        gold_str = f"{gold:,}".replace(",", " ")
+        maxgold_str = f"{m_gold:,}".replace(",", " ")
+        elixir_str = f"{elixir:,}".replace(",", " ")
+        maxelixir_str = f"{m_elixir:,}".replace(",", " ")
         menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
     elif choix == "4":
         webhook = input("Webhook URL : ")
@@ -298,30 +403,39 @@ while True:
                     if webhook: envoyer_discord(webhook, "⚠️ Bloqué ou village vide ! Je m'en sort")
                     human_action(800, 800)
                     human_action(499, 535)
-                    time.sleep(4)
+                    time.sleep(random.uniform(2.8 , 3))
+                    gold, elixir, m_gold, m_elixir = get_all_ressources()
+                    time.sleep(random.uniform(1 , 1.2))
                     demarer_recherche()
                     erreurs_ocr = 0
                     continue
             else:
                 erreurs_ocr = 0
             if trouve: 
-                executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, engin)
-                if troupe == 2:
-                    time.sleep(random.uniform(35, 45))
-                elif troupe == 1:
-                    time.sleep(random.uniform(20, 25))
-                elif troupe == 4:   
-                    time.sleep(random.uniform(26, 29))
+                executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, engin, max_camp)
+
+                if troupe == 1: temps_base = 10
+                elif troupe == 2: temps_base = 25
+                elif troupe == 4: temps_base = 15
+                else: temps_base = 15
+
+
+                t_pillage = temps_troupe(temps_base, max_camp)
+                t_pillage_max = t_pillage +5
+                time.sleep(random.uniform(t_pillage, t_pillage_max))
+
                 human_action(113, 683) # Abandon
                 human_action(973, 585) # OK
                 
                 res_g, res_e = get_loot_report()
+
                 # envoyer_discord(webhook, f"✅ Pillage : 💰 {res_g:,} | 🟣 {res_e:,}".replace(",", " "))
 
                 human_action(800, 800) # Retour base
+                time.sleep(random.uniform(1 , 1.2))
                 gold, elixir = get_ressources()
                 if gold > m_gold and elixir > m_elixir:
-                    time.sleep(1.2)
+                    time.sleep(random.uniform(1.2 , 1.5))
                     gold, elixir = get_ressources()
                 envoyer_discord(webhook, f"🏴‍☠️​ J'ai Piller : Or : {res_g:,} | Elixir : {res_e:,}\n".replace(",", " "))
                 envoyer_discord(webhook, f"💂‍♂️​ Et tu as actuellement : 💰  Or: {gold:,}/{m_gold:,} || 🟣  Elixir: {elixir:,}/{m_elixir:,} dans tes reserve !".replace(",", " "))

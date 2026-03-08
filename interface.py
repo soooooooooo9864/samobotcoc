@@ -39,7 +39,6 @@ def tuto():
     print(f"Choisissez le min de ressources pour que le bot attaque le village !\n")
     print(f"Mettez votre webhook discord pour etre notifier quand il a fini !\n")
     print(f"Surtout mettez votre bare de troupe au plus bas dnas les paramettres {RED}OBLIGATOIRE{RESET} !\n")
-    time.sleep(5)
 
 
 def menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str):
@@ -248,12 +247,10 @@ def menu_config_ressources(gold_min, elixir_min):
         if choix == "1":
             gold_min = int(input("Entrer la nouvelle valeur Min Or : "))
             print(f"✅ Or minimum mis à jour à {gold_min}")
-            time.sleep(1)
             
         elif choix == "2":
             elixir_min = int(input("Entrer la nouvelle valeur Min Elixir : "))
             print(f"✅ Elixir minimum mis à jour à {elixir_min}")
-            time.sleep(1)
             
         elif choix == "q":
             # TRÈS IMPORTANT : On renvoie les nouvelles valeurs au main

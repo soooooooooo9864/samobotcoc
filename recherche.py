@@ -96,6 +96,44 @@ def human_long_press(x, y, duration_ms, variation=5):
 
 
 
+
+
+def get_clean_scan(y1, y2, x1, x2, win_name, attempt):
+    raw_val = get_ressource_img(y1, y2, x1, x2)
+    if current_frame is not None:
+            # On récupère la zone
+        crop = current_frame[y1:y2, x1:x2]
+            # On agrandit l'image (x3) pour mieux voir les détails
+        h, w = crop.shape[:2]
+        zoom = cv2.resize(crop, (w*3, h*3), interpolation=cv2.INTER_NEAREST)
+            
+            # Affichage de la fenêtr
+            
+        cv2.imshow(win_name, zoom)
+
+            # # On déplace la fenêtre sur l'écran pour simuler le décalage visuellement
+            # # Elle se décale de 30px vers la gauche à chaque tentative
+
+        cv2.moveWindow(win_name, 500 - (attempt * 30), 200)
+
+        cv2.waitKey(500)
+            
+             # On attend 0.5s pour que tu puisses voir l'image
+            
+        return raw_val
+    return raw_val    
+
+def clean_int(val, maximum=None):
+    try:
+        cleaned = ''.join(filter(str.isdigit, str(val)))
+        num = int(cleaned) if cleaned else 0
+        if maximum and num > maximum: return maximum
+        return num
+    except: return 0
+
+
+
+
 # --- FONCTION DE LECTURE IA (Identique au Main) ---
 def get_ressource_img(y1, y2, x1, x2, debug_name="IA"):
     global current_frame
@@ -107,24 +145,26 @@ def get_ressource_img(y1, y2, x1, x2, debug_name="IA"):
             current_frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
         
         roi = current_frame[y1:y2, x1:x2]
-        # On garde ton filtre InRange qui marche super bien
-        mask = cv2.inRange(roi, np.array([200, 200, 200]), np.array([255, 255, 255]))
-        roi_big = cv2.resize(mask, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
         
-        # cv2.imshow(f"RECHERCHE_{debug_name}", roi_big)
-        # cv2.waitKey(1)
+        # --- MODIFICATION ICI : On descend à 170 pour attraper plus de blanc ---
+        mask = cv2.inRange(roi, np.array([170, 170, 170]), np.array([255, 255, 255]))
+        
+        # On agrandit encore un peu plus pour aider EasyOCR
+        roi_big = cv2.resize(mask, None, fx=5, fy=5, interpolation=cv2.INTER_CUBIC)
+        
+        # DEBUG : Décommente la ligne suivante pour VOIR ce que le bot voit
+        # cv2.imshow(f"DEBUG_{debug_name}", roi_big) ; cv2.waitKey(1)
 
         result = reader.readtext(roi_big, allowlist='0123456789')
         
         if result:
-            # On prend le bloc de texte le plus probable
             res = "".join(filter(str.isdigit, result[0][1]))
             if res and int(res) > 0:
                 return int(res)
         
-        # Si échec, on reprend une capture
+        # Si échec, on vide le cache et on réessaie une fois
         current_frame = None
-        time.sleep(0.5)
+        time.sleep(0.2)
         
     return 0
 
@@ -193,36 +233,62 @@ def demarer_recherche():
         human_action(1420, 806)
     
     
-    
+
 
 def recherche_village(gold_min, elixir_min):
     global current_frame
     print("☁️ Attente des nuages...")
     time.sleep(random.uniform(3, 3.5))  
-
+    current_frame = None
     print("\n🔴 Analyse du village...")
-    current_frame = None 
-    
-    # Coordonnées ajustées pour les ressources en haut à gauche pendant l'attaque
-    time.sleep(random.uniform(0.2, 0.4))
-    gold = get_ressource_img(125, 150, 75, 260, "Or_Village")
-    elixir = get_ressource_img(175, 200, 80, 260, "Elixir_Village")
-    
-    print(f"💰 Or: {gold} | 🟣 Elixir: {elixir}")
+    gold = get_ressource_img(128, 153, 70, 260, "Or_Village")
+    elixir = get_ressource_img(175, 200, 70, 260, "Elixir_Village")
+
+    x1_g, x2_g = 70, 260
+    x1_e, x2_e = 70, 260
+    tentative = 0
+            
+    while (elixir < 1000 or elixir >= 40000000) and tentative < 10:
+        current_frame = None
+        scan_e = get_clean_scan(175, 200, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
+        elixir = clean_int(scan_e)
+                    
+        if elixir < 1000 or elixir >= 2500000:
+            tentative += 1
+            if tentative < 10:
+                x1_e += 30 # On décale le scan vers la gauche
+                # print(f"{x1_e}")
+                if tentative % 4 == 0:
+                    x1_e, x2_e = 65, 360
+                    # print(f"{x1_e}")
+        else:
+            break
+        
+
+    while (gold < 1000 or gold >= 40000000) and tentative < 10:
+        current_frame = None
+        scan_g = get_clean_scan(125, 150, x1_g, x2_g, "DEBUG_OR", tentative)
+        gold = clean_int(scan_g)
+        if gold < 1000 or gold >= 2500000:
+            tentative += 1
+            if tentative < 10:
+                x1_g += 30 # On décale le scan vers la gauche
+                # print(f"{x1_e}")
+                if tentative % 4 == 0:
+                    x1_g, x2_g = 65, 360
+                    # print(f"{x1_e}")
+        else:
+            break
 
 
- 
-    if gold > 2000000: 
-        print("⚠️ Chiffre suspect, on ignore.")
-        gold = 0
 
-    # if gold == 0:
-    #     time.sleep(random.uniform(0.6, 1.5))
-    #     human_action(800, 800)
+    gold_str = f"{gold:,}".replace(",", " ")
+    elixir_str = f"{elixir:,}".replace(",", " ")
 
 
-    # --- CRITÈRES DE RENTABILITÉ ---
-    # Tu peux changer ces valeurs selon tes besoins
+
+    print(f"💰 Or: {gold_str} | 🟣 Elixir: {elixir_str}")
+
     if gold >= gold_min or elixir >= elixir_min:
         print("✅ VILLAGE RENTABLE !")
         return True, gold, elixir
@@ -237,17 +303,9 @@ def recherche_village(gold_min, elixir_min):
         return False, gold, elixir
 
 
-# compo(2, 100, 7, 0, False,0, False, 2)
 
 
 
-def clean_int(val, maximum=None):
-    try:
-        cleaned = ''.join(filter(str.isdigit, str(val)))
-        num = int(cleaned) if cleaned else 0
-        if maximum and num > maximum: return maximum
-        return num
-    except: return 0
 
 
 
@@ -348,3 +406,104 @@ def clean_int(val, maximum=None):
 # print(f"{YELLOW}--------------------------------------{RESET}")
 # print(f"{YELLOW}Or 🪙   : {gold_str} / {maxgold_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if gold >= (m_gold*0.98) else ""))
 # print(f"{PURPLE}Elixir 🟣 : {elixir_str} / {maxelixir_str}{RESET}" + (f" {RED}❗PLEINE❗{RESET}" if elixir >= (m_elixir*0.98) else ""))
+
+
+# def get_loot_report():
+#     """Double scan optimisé pour capturer le butin final."""
+#     time.sleep(1) # Un peu plus de temps pour l'animation
+
+#     tentative = 0
+#     x1_g, x2_g = 530, 820
+#     y1_g, y2_g = 371, 422
+    
+#     x1_e, x2_e = 530, 820
+#     y1_e, y2_e = 429, 480
+    
+#     global current_frame # Pour être sûr d'accéder à la variable globale
+    
+#     def get_clean_scan(y1, y2, x1, x2, win_name, attempt):
+#         raw_val = get_ressource_img(y1, y2, x1, x2)
+#         if current_frame is not None:
+#             # On récupère la zone
+#             crop = current_frame[y1:y2, x1:x2]
+#             # On agrandit l'image (x3) pour mieux voir les détails
+#             h, w = crop.shape[:2]
+#             zoom = cv2.resize(crop, (w*3, h*3), interpolation=cv2.INTER_NEAREST)
+            
+#             # Affichage de la fenêtr
+            
+#             # cv2.imshow(win_name, zoom)
+
+#             # # On déplace la fenêtre sur l'écran pour simuler le décalage visuellement
+#             # # Elle se décale de 30px vers la gauche à chaque tentative
+
+#             # cv2.moveWindow(win_name, 500 - (attempt * 30), 200)
+
+#             # cv2.waitKey(500)
+            
+#              # On attend 0.5s pour que tu puisses voir l'image
+            
+#             return raw_val
+#         return raw_val    
+
+#     screenshot = device.screencap()
+#     img_np = np.frombuffer(screenshot, np.uint8)
+#     frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
+            
+#     current_frame = None
+#     scan_g = get_clean_scan(y1_g, y2_g, x1_g, x2_g, "DEBUG_OR", tentative)
+#     scan_e = get_clean_scan(y1_e, y2_e, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
+
+
+
+
+
+#     current_frame = None
+#     g, e = get_ressource_img(y1_g, y2_g, x1_g, x2_g), get_ressource_img(y1_e, y2_e, x1_e, x2_e)
+
+#     time.sleep(0.4)
+#     x1_e, x2_e = 530, 820
+#     tentative = 0
+            
+#     while (e < 5000 or e >= 40000000) and tentative < 10:
+#         current_frame = None
+#         scan_e = get_clean_scan(429, 480, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
+#         e = clean_int(scan_e)
+                    
+#         if e < 5000 or e >= 40000000:
+#             tentative += 1
+#             if tentative < 10:
+#                 x1_e += 50 # On décale le scan vers la gauche
+#                 # print(f"{x1_e}")
+#                 if tentative % 4 == 0:
+#                     x1_e, x2_e = 530, 820
+#                     # print(f"{x1_e}")
+#         else:
+#             break
+    
+
+#     time.sleep(0.4)
+#     m_g = 0
+#     x1_g, x2_g = 530, 820
+#     tentative = 0
+#     while (g < 5000 or g >= 40000000) and tentative < 10:
+#         current_frame = None
+#         scan_g = get_clean_scan(429, 480, x1_g, x2_g, "DEBUG_OR", tentative)
+#         g = clean_int(scan_g)
+#         if g < 5000 or g >= 40000000:
+#             tentative += 1
+#             if tentative < 10:
+#                 x1_g += 50 # On décale le scan vers la gauche
+#                 # print(f"{x1_g}")
+#                 if tentative % 4 == 0:
+#                     x1_g, x2_g = 530, 820
+#         else:
+#             break
+            
+#     return g, e
+
+
+
+# gold, elixir =get_loot_report() 
+
+# print(f"{gold} {elixir}")
