@@ -109,14 +109,11 @@ def get_clean_scan(y1, y2, x1, x2, win_name, attempt):
             
             # Affichage de la fenêtr
             
-        cv2.imshow(win_name, zoom)
+        # cv2.imshow(win_name, zoom)
 
-            # # On déplace la fenêtre sur l'écran pour simuler le décalage visuellement
-            # # Elle se décale de 30px vers la gauche à chaque tentative
+        # cv2.moveWindow(win_name, 500 - (attempt * 30), 200)
 
-        cv2.moveWindow(win_name, 500 - (attempt * 30), 200)
-
-        cv2.waitKey(500)
+        # cv2.waitKey(500)
             
              # On attend 0.5s pour que tu puisses voir l'image
             
@@ -248,7 +245,7 @@ def recherche_village(gold_min, elixir_min):
     x1_e, x2_e = 70, 260
     tentative = 0
             
-    while (elixir < 1000 or elixir >= 40000000) and tentative < 10:
+    while (elixir < 1000 or elixir >= 2500000) and tentative < 10:
         current_frame = None
         scan_e = get_clean_scan(175, 200, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
         elixir = clean_int(scan_e)
@@ -265,7 +262,7 @@ def recherche_village(gold_min, elixir_min):
             break
         
 
-    while (gold < 1000 or gold >= 40000000) and tentative < 10:
+    while (gold < 1000 or gold >= 2500000) and tentative < 10:
         current_frame = None
         scan_g = get_clean_scan(125, 150, x1_g, x2_g, "DEBUG_OR", tentative)
         gold = clean_int(scan_g)
@@ -301,6 +298,15 @@ def recherche_village(gold_min, elixir_min):
         time.sleep(random.uniform(0.3, 0.5))
         human_action(1417, 638, variation=20)
         return False, gold, elixir
+
+
+
+
+
+
+
+
+
 
 
 

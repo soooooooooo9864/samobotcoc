@@ -105,19 +105,14 @@ def clean_int(val, maximum=None):
     except: return 0
 
 
-
-
-def get_all_ressources():
-    global current_frame
-    
-    def get_clean_scan(y1, y2, x1, x2, win_name, attempt):
-        raw_val = get_ressource_img(y1, y2, x1, x2)
-        if current_frame is not None:
+def get_clean_scan(y1, y2, x1, x2, win_name, attempt):
+    raw_val = get_ressource_img(y1, y2, x1, x2)
+    if current_frame is not None:
             # On récupère la zone
-            crop = current_frame[y1:y2, x1:x2]
+        crop = current_frame[y1:y2, x1:x2]
             # On agrandit l'image (x3) pour mieux voir les détails
-            h, w = crop.shape[:2]
-            zoom = cv2.resize(crop, (w*3, h*3), interpolation=cv2.INTER_NEAREST)
+        h, w = crop.shape[:2]
+        zoom = cv2.resize(crop, (w*3, h*3), interpolation=cv2.INTER_NEAREST)
             
             # Affichage de la fenêtre
             # cv2.imshow(win_name, zoom)
@@ -126,8 +121,14 @@ def get_all_ressources():
             # cv2.moveWindow(win_name, 500 - (attempt * 30), 200)
             # cv2.waitKey(500) # On attend 0.5s pour que tu puisses voir l'image
             
-            return raw_val
         return raw_val
+    return raw_val
+
+
+
+def get_all_ressources():
+    global current_frame
+    
 
     # 1. Ressources actuelles
     current_frame = None 
@@ -198,13 +199,46 @@ def get_ressources():
 
     # 1. Ressources actuelles
     current_frame = None 
-    g_raw = get_ressource_img(37, 67, 1230, 1510)
-    e_raw = get_ressource_img(114, 156, 1230, 1510)
+    g = clean_int(get_ressource_img(37, 67, 1230, 1510))
+    e = clean_int(get_ressource_img(114, 156, 1230, 1510))
 
 
 
+    x1_e, x2_e = 1230, 1510
+    tentative = 0
+    
+    while (e < 1000 or e >= 40000000) and tentative < 8:
+        current_frame = None
+        e_val = get_clean_scan(180, 220, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
+        e = clean_int(e_val)
+        
+        if e < 1000 or e >= 40000000:
+            tentative += 1
+            if tentative % 4 == 0:
+                x1_e += 15 # On décale le scan vers la gauche
+                
+        else:
+            break
 
-    return clean_int(g_raw), clean_int(e_raw)
+
+    x1_g, x2_g = 1230, 1510
+    tentative = 0
+
+    while (g < 1000 or g >= 40000000) and tentative < 8:
+        current_frame = None
+        g_val = get_clean_scan(95, 135, x1_g, x2_g, "DEBUG_OR", tentative)
+        g = clean_int(g_val)
+
+        if g < 1000 or g >= 40000000:
+            tentative += 1
+            
+            if tentative % 4 == 0:
+                x1_g += 15
+                # print(f"{x1_g}")
+        else:
+            break
+
+    return clean_int(g), clean_int(e)
 
 # def get_ressources():
 #     global current_frame
@@ -432,10 +466,10 @@ while True:
                 # envoyer_discord(webhook, f"✅ Pillage : 💰 {res_g:,} | 🟣 {res_e:,}".replace(",", " "))
 
                 human_action(800, 800) # Retour base
-                time.sleep(random.uniform(1 , 1.2))
+                time.sleep(random.uniform(1.6, 2))
                 gold, elixir = get_ressources()
                 if gold > m_gold and elixir > m_elixir:
-                    time.sleep(random.uniform(1.2 , 1.5))
+                    time.sleep(random.uniform(1, 1.5))
                     gold, elixir = get_ressources()
                 envoyer_discord(webhook, f"🏴‍☠️​ J'ai Piller : Or : {res_g:,} | Elixir : {res_e:,}\n".replace(",", " "))
                 envoyer_discord(webhook, f"💂‍♂️​ Et tu as actuellement : 💰  Or: {gold:,}/{m_gold:,} || 🟣  Elixir: {elixir:,}/{m_elixir:,} dans tes reserve !".replace(",", " "))
