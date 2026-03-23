@@ -7,32 +7,24 @@ import easyocr
 import requests
 import subprocess
 import os
-from flask import Flask, request
 import math
 # --- INITIALISATION ADB ---
-def init_adb():
-    adb_path = r"C:\Program Files\BlueStacks_nxt\HD-adb.exe"
-    try:
-        subprocess.run([adb_path, "kill-server"], check=True, stdout=subprocess.DEVNULL)
-        time.sleep(1.5)
-        subprocess.run([adb_path, "start-server"], check=True, stdout=subprocess.DEVNULL)
-        client = AdbClient(host="127.0.0.1", port=5037)
-        devices = client.devices()
-        if len(devices) == 0:
-            print("❌ Aucun émulateur détecté !")
-            exit()
-        return devices[0]
-    except Exception as e:
-        print(f"❌ Erreur ADB : {e}")
-        exit()
+# --- INITIALISATION ADB ---
+
+
+
+
+
+from abd import init_adb
+from recherche import recherche_village, demarer_recherche, compo, get_device
+from interface import menu, logo, menu_change_ressources, menu_config_ressources, tuto, menu_compo
+from attaque import executer_attaque_strategique, deploy_max_camps, get_device_attaque
+from wall import chercher_rempart_avec_swipe, chercher_plus, ameliorer_gold, ameliorer_elixir, get_device_wall
 
 device = init_adb()
-
-
-from recherche import recherche_village, demarer_recherche, compo
-from interface import menu, logo, menu_change_ressources, menu_config_ressources, tuto, menu_compo
-from attaque import executer_attaque_strategique, deploy_max_camps
-
+get_device(device)
+get_device_attaque(device)
+get_device_wall(device)
 current_frame = None
 gold, elixir, m_gold, m_elixir = 0, 0, 0, 0
 gold_min, elixir_min = 850000, 850000
@@ -45,6 +37,7 @@ YELLOW, PURPLE, RESET, RED = "\033[93m", "\033[95m", "\033[0m", "\033[91m"
 # --- FONCTIONS OUTILS ---
 
 def human_action(x, y, variation=5):
+    global device
     """
     Version améliorée de ta fonction actuelle. 
     Utilise une forme circulaire pour ne pas cliquer à côté des petits boutons.
@@ -71,6 +64,7 @@ def human_action(x, y, variation=5):
     time.sleep(random.uniform(0.3, 0.7))
 
 def human_action_fast(x, y, variation=15):
+    global device
     rand_x = x + random.randint(-variation, variation)
     rand_y = y + random.randint(-variation, variation)
     duration = random.randint(80, 150)
@@ -78,6 +72,7 @@ def human_action_fast(x, y, variation=15):
     time.sleep(random.uniform(0.1, 0.3))
 
 def get_ressource_img(y1, y2, x1, x2):
+    global device
     global current_frame
     if current_frame is None:
         try:
@@ -106,6 +101,7 @@ def clean_int(val, maximum=None):
 
 
 def get_clean_scan(y1, y2, x1, x2, win_name, attempt):
+    global device
     raw_val = get_ressource_img(y1, y2, x1, x2)
     if current_frame is not None:
             # On récupère la zone
@@ -127,6 +123,7 @@ def get_clean_scan(y1, y2, x1, x2, win_name, attempt):
 
 
 def get_all_ressources():
+    global device
     global current_frame
     
 
@@ -195,6 +192,7 @@ def get_all_ressources():
 
 
 def get_ressources():
+    global device
     global current_frame
 
     # 1. Ressources actuelles
@@ -266,6 +264,8 @@ def get_ressources():
 
 
 def get_loot_report():
+    global device
+    
     """Double scan optimisé pour capturer le butin final.""" # Un peu plus de temps pour l'animation
 
     tentative = 0
@@ -304,17 +304,13 @@ def get_loot_report():
 
     screenshot = device.screencap()
     img_np = np.frombuffer(screenshot, np.uint8)
-    frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
+    current_frame = cv2.imdecode(img_np, cv2.IMREAD_COLOR)
             
-    current_frame = None
+
     scan_g = get_clean_scan(y1_g, y2_g, x1_g, x2_g, "DEBUG_OR", tentative)
     scan_e = get_clean_scan(y1_e, y2_e, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
 
 
-
-
-
-    current_frame = None
     # On nettoie les valeurs pour avoir des nombres (int)
     g = clean_int(get_ressource_img(y1_g, y2_g, x1_g, x2_g))
     e = clean_int(get_ressource_img(y1_e, y2_e, x1_e, x2_e))
@@ -322,7 +318,7 @@ def get_loot_report():
     tentative = 0
             
     while (e < 1000 or e >= 40000000) and tentative < 10:
-        current_frame = None
+        # current_frame = None
         scan_e = get_clean_scan(429, 480, x1_e, x2_e, "DEBUG_ELIXIR", tentative)
         e = clean_int(scan_e)
                     
@@ -343,7 +339,7 @@ def get_loot_report():
     x1_g, x2_g = 530, 820
     tentative = 0
     while (g < 1000 or g >= 40000000) and tentative < 10:
-        current_frame = None
+        # current_frame = None
         scan_g = get_clean_scan(y1_g, y2_g, x1_g, x2_g, "DEBUG_OR", tentative)
         g = clean_int(scan_g)
         if g < 1000 or g >= 40000000:
@@ -378,7 +374,8 @@ def temps_troupe(temps, max_camp):
     return t
 
 
-
+error_count_gold = 0
+error_count_elixir = 0
 
 logo()
 tuto()
@@ -391,6 +388,7 @@ elixir_str = f"{elixir:,}".replace(",", " ")
 maxelixir_str = f"{m_elixir:,}".replace(",", " ")
 
 slot, max_camp, troupe, hero, sort, cree_compo, max_sort, engin, super_troupe, troupe_str = 2, 200, 4, 1, False, True, 11, True, 0, f"🟡 {YELLOW}Barbare{RESET}"
+
 
 menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
 
@@ -425,8 +423,8 @@ while True:
             compo(slot, max_camp, troupe, hero, sort, max_sort, engin, super_troupe)
         menu(gold_min, elixir_min, gold_str, maxgold_str, elixir_str, maxelixir_str, gold, m_gold, elixir, m_elixir, troupe_str)
     elif choix == "7":
+        print(f"🚀 {YELLOW}Bot lancer{RESET}")
         erreurs_ocr = 0
-        print("🚀 Lancement du bot...")
         demarer_recherche() 
         while True:
             trouve, g_atk, e_atk = recherche_village(gold_min, elixir_min)
@@ -449,13 +447,14 @@ while True:
                 executer_attaque_strategique(device, slot, troupe, hero, sort, max_sort, engin, max_camp)
 
                 if troupe == 1: temps_base = 10
-                elif troupe == 2: temps_base = 25
+                elif troupe == 2: temps_base = 35
                 elif troupe == 4: temps_base = 15
                 else: temps_base = 15
 
 
                 t_pillage = temps_troupe(temps_base, max_camp)
-                t_pillage_max = t_pillage +5
+
+                t_pillage_max = t_pillage +random.randint(4 , 7)
                 time.sleep(random.uniform(t_pillage, t_pillage_max))
 
                 human_action(113, 683) # Abandon
@@ -468,6 +467,8 @@ while True:
                 human_action(800, 800) # Retour base
                 time.sleep(random.uniform(1.6, 2))
                 gold, elixir = get_ressources()
+                gold_str = f"{gold:,}".replace(",", " ")
+                elixir_str = f"{elixir:,}".replace(",", " ")
                 if gold > m_gold and elixir > m_elixir:
                     time.sleep(random.uniform(1, 1.5))
                     gold, elixir = get_ressources()
@@ -483,7 +484,51 @@ while True:
                         msg = f"@everyone 🎉 PLEIN ! Or: {gold:,}/{m_gold:,} || Elixir: {elixir:,}/{m_elixir:,}".replace(",", " ")
                         print(msg)
                         envoyer_discord(webhook, msg)
-                        break 
+                        
+                        try:
+                            if chercher_rempart_avec_swipe():
+                                if chercher_plus():
+                                    res_gold, rempart_gold = ameliorer_gold()
+                                    if res_gold:
+                                        error_count_gold = 0 # Reset si succès
+                                        msg = f"@everyone 🤩​ {rempart_gold + 1} Rempart ameliorer en gold !"
+                                        print(msg)
+                                        envoyer_discord(webhook, msg)
+                                    else:
+                                        error_count_gold += 1
+                                        print(f"⚠️ Gold : Limite 20 atteinte ({error_count_gold}/2)")
+                                        
+                                        if error_count_gold >= 2:
+                                            print("🚨 ENVOIE MESSAGE DISCORD : BOT GOLD BLOQUÉ")
+                                            msg = f"@everyone 🚨 Bloquer au rempart or"
+                                            print(msg)
+                                            envoyer_discord(webhook, msg)
+                                            error_count_gold = 0 # Reset après alerte
+                            
+                            # --- CYCLE ELIXIR ---
+                            if chercher_rempart_avec_swipe():
+                                if chercher_plus():
+                                    res_elixir, rempart_elixir = ameliorer_elixir()
+                                    if res_elixir:
+                                        error_count_elixir = 0 # Reset si succès
+                                        msg = f"@everyone 🤩​ {rempart_elixir + 1} Rempart ameliorer en elixir !"
+                                        print(msg)
+                                        envoyer_discord(webhook, msg)
+                                    else:
+                                        error_count_elixir += 1
+                                        print(f"⚠️ Elixir : Limite 20 atteinte ({error_count_elixir}/2)")
+                                        
+                                        if error_count_elixir >= 2:
+                                            print("🚨 ENVOIE MESSAGE DISCORD : BOT ELIXIR BLOQUÉ")
+                                            msg = f"@everyone 🚨 Bloquer au rempart elixir"
+                                            print(msg)
+                                            envoyer_discord(webhook, msg)
+                                            error_count_elixir = 0 # Reset après alerte
+                                    
+                        except Exception as e:
+                            print(f"⚠️ Erreur système: {e}")
+                            time.sleep(5)
+                        
 
                 demarer_recherche()
     elif choix == "q":

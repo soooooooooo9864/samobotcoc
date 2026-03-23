@@ -6,21 +6,22 @@ import io
 import random
 import easyocr
 
+
+device = None
 # Initialisation de l'IA (On garde le même reader que dans le main)
 reader = easyocr.Reader(['en'], gpu=False)
 
 
-client = AdbClient(host="127.0.0.1", port=5037)
-device = client.devices()[0]
 current_frame = None 
-devices = client.devices()
 
 
     
 # for i in range(devices):
 #     print(f"devices : {devices}")
 
-
+def get_device(get_device):
+    global device
+    device = get_device
 
 
 
